@@ -39,7 +39,7 @@
  */
 import { writeFile, readFile, createDirectory, fileExists, readFileAsBase64 } from "@/commands/fs"
 import { captionImage } from "@/lib/embed/vision-caption"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import { normalizePath } from "@/lib/utils/path-utils"
 import { clampUserConcurrency } from "@/lib/chat/concurrency-limits"
 

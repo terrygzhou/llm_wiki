@@ -4,7 +4,9 @@ import { invoke } from "@tauri-apps/api/core"
 import { RefreshCw, Search, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useChatStore } from "@/stores/chat-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { saveChatPreferences } from "@/lib/tauri/persist"
 
 interface AvailableAgentSkill {
@@ -20,7 +22,7 @@ function sourceLabel(source: string, t: ReturnType<typeof useTranslation>["t"]) 
 
 export function SkillsSection() {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
+  const project = useWikiFilesStore((s) => s.project)
   const useWebSearch = useChatStore((s) => s.useWebSearch)
   const useAnyTxtSearch = useChatStore((s) => s.useAnyTxtSearch)
   const agentMode = useChatStore((s) => s.agentMode)

@@ -25,7 +25,10 @@ vi.mock("../chat/llm-client", () => ({
 }))
 
 import { enrichWithWikilinks } from "./enrich-wikilinks"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 const FIXTURES_ROOT = path.join(process.cwd(), "tests", "fixtures", "scenarios-enrich")
 
@@ -53,16 +56,16 @@ async function setup(scenario: EnrichScenario): Promise<Ctx> {
   const initialWikiDir = path.join(FIXTURES_ROOT, scenario.name, "initial-wiki")
   await copyDir(initialWikiDir, tmp.path)
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "t",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig({
+  useWikiConfigStore.getState().setLlmConfig({
     provider: "openai",
     apiKey: "test-key",
     model: "gpt-4",
@@ -96,7 +99,7 @@ describe("enrich-wikilinks scenarios (fixture-driven)", () => {
       await enrichWithWikilinks(
         ctx.tmp.path,
         pagePath,
-        useWikiStore.getState().llmConfig,
+        useWikiConfigStore.getState().llmConfig,
       )
 
       const finalContent = await readFileRaw(pagePath)

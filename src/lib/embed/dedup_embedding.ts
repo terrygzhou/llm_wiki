@@ -8,7 +8,7 @@
  * Uses real fetchEmbedding() from ./embedding (raw text → vector API).
  */
 import { fetchEmbedding } from "./embedding"
-import type { EmbeddingConfig } from "@/stores/wiki-store"
+import type { EmbeddingConfig } from "@/stores/wiki-config-store"
 
 export interface Page {
   id: string

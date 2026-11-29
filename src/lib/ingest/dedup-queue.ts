@@ -16,7 +16,9 @@
  * a relocated project still finds its tasks.
  */
 import { readFile, writeFile } from "@/commands/fs"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { normalizePath } from "@/lib/utils/path-utils"
 import { getProjectPathById } from "@/lib/utils/project-identity"
 import { hasUsableLlm } from "@/lib/chat/has-usable-llm"
@@ -376,7 +378,7 @@ async function processNext(projectId: string): Promise<void> {
     queue = queue.filter((t) => t.id !== next.id)
     await saveQueue(pp)
     // Tell the rest of the app the wiki tree changed.
-    useWikiStore.getState().bumpDataVersion()
+    useWikiFilesStore.getState().bumpDataVersion()
 
     console.log(`[Dedup Queue] Done: ${next.group.slugs.join(",")}`)
   } catch (err) {

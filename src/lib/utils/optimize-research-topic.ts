@@ -1,5 +1,5 @@
 import { streamChat } from "../chat/llm-client"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import { buildLanguageDirective } from "../i18n-support/output-language"
 import {
   groundBareResearchQueries,

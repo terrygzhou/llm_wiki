@@ -15,7 +15,7 @@
  *   transport.finish({ code: 0, stderr: "" })
  *   await transport.run({ config, messages, callbacks })
  */
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import type { ChatMessage } from "@/lib/chat/llm-providers"
 import type { StreamCallbacks } from "@/lib/chat/llm-client"
 

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import type { FileNode, WikiProject } from "@/types/wiki"
 import { buildProjectPathIndexFromTree } from "@/lib/utils/wiki-page-resolver"
 
@@ -57,7 +59,7 @@ async function flushMicrotasks() {
 describe("refreshProjectFileTree", () => {
   beforeEach(() => {
     mocks.listDirectory.mockReset()
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project,
       fileTree: [],
       projectPathIndex: { byPath: new Map(), filesByName: new Map() },
@@ -81,9 +83,9 @@ describe("refreshProjectFileTree", () => {
     expect(mocks.listDirectory).toHaveBeenNthCalledWith(3, `${project.path}/raw/sources`, {
       includeHidden: true,
     })
-    expect(useWikiStore.getState().fileTree).toEqual(shallowTree)
-    expect(useWikiStore.getState().projectPathIndex.byPath.has("/tmp/project/wiki/entities/alpha.md")).toBe(true)
-    expect(useWikiStore.getState().dataVersion).toBe(1)
+    expect(useWikiFilesStore.getState().fileTree).toEqual(shallowTree)
+    expect(useWikiFilesStore.getState().projectPathIndex.byPath.has("/tmp/project/wiki/entities/alpha.md")).toBe(true)
+    expect(useWikiFilesStore.getState().dataVersion).toBe(1)
   })
 
   it("includes raw/sources dotfolders in the resolver index via a hidden scan", async () => {
@@ -120,7 +122,7 @@ describe("refreshProjectFileTree", () => {
     })
     await flushMicrotasks()
 
-    const index = useWikiStore.getState().projectPathIndex
+    const index = useWikiFilesStore.getState().projectPathIndex
     expect(index.byPath.has("/tmp/project/wiki/entities/alpha.md")).toBe(true)
     expect(index.byPath.has("/tmp/project/raw/sources/.claude/memory.md")).toBe(true)
     expect(index.byPath.has("/tmp/project/raw/sources/.claude/settings.json")).toBe(false)
@@ -130,7 +132,7 @@ describe("refreshProjectFileTree", () => {
     mocks.listDirectory.mockImplementation(async (_path: string, options?: { maxDepth?: number }) =>
       options?.maxDepth === 2 ? shallowTree : fullTree
     )
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: { ...project, id: "other-project", path: "/tmp/other" },
     })
 
@@ -141,16 +143,16 @@ describe("refreshProjectFileTree", () => {
     })
     await flushMicrotasks()
 
-    expect(useWikiStore.getState().fileTree).toEqual([])
-    expect(useWikiStore.getState().projectPathIndex.byPath.size).toBe(0)
-    expect(useWikiStore.getState().dataVersion).toBe(0)
+    expect(useWikiFilesStore.getState().fileTree).toEqual([])
+    expect(useWikiFilesStore.getState().projectPathIndex.byPath.size).toBe(0)
+    expect(useWikiFilesStore.getState().dataVersion).toBe(0)
   })
 
   it("keeps the existing full resolver index when shallow refresh succeeds but full refresh fails", async () => {
     vi.useFakeTimers()
     const existingIndex = buildProjectPathIndexFromTree(fullTree)
     try {
-      useWikiStore.setState({
+      useWikiFilesStore.setState({
         projectPathIndex: existingIndex,
       })
       mocks.listDirectory.mockImplementation(async (_path: string, options?: { maxDepth?: number }) => {
@@ -171,8 +173,8 @@ describe("refreshProjectFileTree", () => {
         ([path, options]) => path === project.path && options === undefined,
       )
       expect(fullScanCalls).toHaveLength(3)
-      expect(useWikiStore.getState().fileTree).toEqual(shallowTree)
-      expect(useWikiStore.getState().projectPathIndex.byPath.has("/tmp/project/wiki/entities/alpha.md")).toBe(true)
+      expect(useWikiFilesStore.getState().fileTree).toEqual(shallowTree)
+      expect(useWikiFilesStore.getState().projectPathIndex.byPath.has("/tmp/project/wiki/entities/alpha.md")).toBe(true)
     } finally {
       vi.useRealTimers()
     }
@@ -219,7 +221,7 @@ describe("refreshProjectFileTree", () => {
         ],
       },
     ]
-    useWikiStore.getState().setFileTree(loadedTree, { syncPathIndex: false })
+    useWikiFilesStore.getState().setFileTree(loadedTree, { syncPathIndex: false })
     mocks.listDirectory.mockImplementation(async (_path: string, options?: { maxDepth?: number }) =>
       options?.maxDepth === 2 ? refreshedShallowTree : fullTree
     )
@@ -229,7 +231,7 @@ describe("refreshProjectFileTree", () => {
       refreshPathIndex: false,
     })
 
-    expect(useWikiStore.getState().fileTree).toEqual([
+    expect(useWikiFilesStore.getState().fileTree).toEqual([
       {
         name: "wiki",
         path: "/tmp/project/wiki",
@@ -269,14 +271,14 @@ describe("refreshProjectFileTree", () => {
         refreshPathIndex: false,
       })
       await flushMicrotasks()
-      expect(useWikiStore.getState().fileTree).toEqual([])
+      expect(useWikiFilesStore.getState().fileTree).toEqual([])
 
       await vi.advanceTimersByTimeAsync(250)
       await pending
 
       expect(mocks.listDirectory).toHaveBeenNthCalledWith(1, project.path, { maxDepth: 2 })
       expect(mocks.listDirectory).toHaveBeenNthCalledWith(2, project.path, { maxDepth: 2 })
-      expect(useWikiStore.getState().fileTree).toEqual(shallowTree)
+      expect(useWikiFilesStore.getState().fileTree).toEqual(shallowTree)
     } finally {
       vi.useRealTimers()
     }
@@ -286,7 +288,7 @@ describe("refreshProjectFileTree", () => {
     mocks.listDirectory.mockImplementation(async (_path: string, options?: { maxDepth?: number }) => {
       if (options?.maxDepth === 2) {
         // Simulate switching projects while the shallow tree request is in flight.
-        useWikiStore.setState({
+        useWikiFilesStore.setState({
           project: { ...project, id: "other-project", path: "/tmp/other" },
         })
         return shallowTree
@@ -302,8 +304,8 @@ describe("refreshProjectFileTree", () => {
 
     expect(mocks.listDirectory).toHaveBeenCalledTimes(1)
     expect(mocks.listDirectory).toHaveBeenCalledWith(project.path, { maxDepth: 2 })
-    expect(useWikiStore.getState().fileTree).toEqual([])
-    expect(useWikiStore.getState().projectPathIndex.byPath.size).toBe(0)
-    expect(useWikiStore.getState().dataVersion).toBe(0)
+    expect(useWikiFilesStore.getState().fileTree).toEqual([])
+    expect(useWikiFilesStore.getState().projectPathIndex.byPath.size).toBe(0)
+    expect(useWikiFilesStore.getState().dataVersion).toBe(0)
   })
 })

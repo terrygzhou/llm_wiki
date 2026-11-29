@@ -40,7 +40,7 @@ vi.mock("@/commands/fs", () => ({
 }))
 
 import { streamChat } from "../chat/llm-client"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import type { ChatMessage } from "../chat/llm-providers"
 
 const DEFAULT_ENDPOINT = "http://192.168.1.50:8000/v1"

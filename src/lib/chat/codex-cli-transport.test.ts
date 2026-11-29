@@ -28,8 +28,12 @@ vi.mock("@tauri-apps/api/event", () => ({
 }))
 
 import { buildPrompt, parseCodexCliLine, streamCodexCli } from "./codex-cli-transport"
-import { useWikiStore } from "@/stores/wiki-store"
-import type { LlmConfig } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
+
+import { LlmConfig } from "@/stores/wiki-config-store"
+
 import type { ChatMessage } from "./llm-providers"
 import type { StreamCallbacks } from "./llm-client"
 
@@ -60,7 +64,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   tauriMocks.reset()
   tauriMocks.invoke.mockResolvedValue(undefined)
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       id: "test-project",
       name: "Test Project",
@@ -298,7 +302,7 @@ describe("streamCodexCli", () => {
   })
 
   it("passes the active project path as the Codex CLI working directory", async () => {
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: {
         id: "p1",
         name: "Project One",
@@ -342,7 +346,7 @@ describe("streamCodexCli", () => {
   })
 
   it("surfaces a clear error when Codex CLI has no active project directory", async () => {
-    useWikiStore.setState({ project: null })
+    useWikiFilesStore.setState({ project: null })
     const callbacks = makeCallbacks()
 
     await streamCodexCli(

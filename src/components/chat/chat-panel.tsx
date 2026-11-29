@@ -5,9 +5,12 @@ import { listen } from "@tauri-apps/api/event"
 import { BookOpen, Plus, Trash2, MessageSquare, X, Maximize2, FolderOpen, FileText, ListTree, ChevronDown, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChatMessage, StreamingMessage, useSourceFiles, type ChatReferencePreview } from "./chat-message"
-import { ChatInput, type ChatSendOptions } from "./chat-input"
+import { ChatInput, type ChatSendOptions } from "./input/chat-input"
 import { useChatStore, chatMessagesToLLM, type MessageImage, type MessageReference } from "@/stores/chat-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { resolveTaskLlmConfig } from "@/lib/chat/llm-task-routing"
 import { isReasoningOnlyResponseError, streamChat } from "@/lib/chat/llm-client"
 import { supportsImageInput } from "@/lib/chat/llm-providers"
@@ -244,7 +247,7 @@ function ConversationSidebar({
                         e.stopPropagation()
                         deleteConversation(conv.id)
                         // Delete persisted chat file
-                        const proj = useWikiStore.getState().project
+                        const proj = useWikiFilesStore.getState().project
                         if (proj) {
                           deleteFile(`${proj.path}/.llm-wiki/chats/${conv.id}.json`).catch(() => {})
                         }
@@ -480,18 +483,18 @@ export function ChatPanel() {
     ? allMessages.filter((m) => m.conversationId === activeConversationId)
     : []
 
-  const project = useWikiStore((s) => s.project)
-  const projectPathIndex = useWikiStore((s) => s.projectPathIndex)
-  const baseLlmConfig = useWikiStore((s) => s.llmConfig)
-  const providerConfigs = useWikiStore((s) => s.providerConfigs)
-  const taskModelRouting = useWikiStore((s) => s.taskModelRouting)
-  const projectLlmOverride = useWikiStore((s) => s.projectLlmOverride)
-  const customLlmPresets = useWikiStore((s) => s.customLlmPresets)
+  const project = useWikiFilesStore((s) => s.project)
+  const projectPathIndex = useWikiFilesStore((s) => s.projectPathIndex)
+  const baseLlmConfig = useWikiConfigStore((s) => s.llmConfig)
+  const providerConfigs = useWikiConfigStore((s) => s.providerConfigs)
+  const taskModelRouting = useWikiConfigStore((s) => s.taskModelRouting)
+  const projectLlmOverride = useWikiConfigStore((s) => s.projectLlmOverride)
+  const customLlmPresets = useWikiConfigStore((s) => s.customLlmPresets)
   const llmConfig = useMemo(
     () => resolveTaskLlmConfig("chat", baseLlmConfig, providerConfigs, taskModelRouting, projectLlmOverride, customLlmPresets),
     [baseLlmConfig, providerConfigs, taskModelRouting, projectLlmOverride, customLlmPresets],
   )
-  const searchApiConfig = useWikiStore((s) => s.searchApiConfig)
+  const searchApiConfig = useWikiConfigStore((s) => s.searchApiConfig)
   const anyTxtAvailable = hasConfiguredAnyTxt(searchApiConfig.anyTxt)
   const imageInputAvailable = supportsImageInput(llmConfig)
   const availableContextFiles = useMemo(() => {

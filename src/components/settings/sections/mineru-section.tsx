@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import type { SettingsDraft, DraftSetter } from "../settings-types"
-import type { MineruLocalBackend, MineruModelVersion, MineruParseMethod } from "@/stores/wiki-store"
+import type { MineruLocalBackend, MineruModelVersion, MineruParseMethod } from "@/stores/wiki-config-store"
 import { testMineruConnection } from "@/lib/ingest/mineru"
 
 interface Props {

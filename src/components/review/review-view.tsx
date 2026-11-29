@@ -14,7 +14,10 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useReviewStore, type ReviewItem } from "@/stores/review-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { writeFile, readFile, deleteFile, fileExists } from "@/commands/fs"
 import { normalizePath } from "@/lib/utils/path-utils"
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
@@ -43,7 +46,7 @@ export function ReviewView() {
   const dismissItem = useReviewStore((s) => s.dismissItem)
   const clearResolved = useReviewStore((s) => s.clearResolved)
   const setItems = useReviewStore((s) => s.setItems)
-  const project = useWikiStore((s) => s.project)
+  const project = useWikiFilesStore((s) => s.project)
   const [refreshing, setRefreshing] = useState(false)
   const [selectedReviewIds, setSelectedReviewIds] = useState<Set<string>>(() => new Set())
   const [workingReviewIds, setWorkingReviewIds] = useState<Set<string>>(() => new Set())
@@ -92,13 +95,13 @@ export function ReviewView() {
     const item = items.find((i) => i.id === id)
     // Deep Research — must be checked FIRST before any fuzzy matching
     if (action === "__deep_research__" && project) {
-      const searchConfig = useWikiStore.getState().searchApiConfig
+      const searchConfig = useWikiConfigStore.getState().searchApiConfig
       if (!hasConfiguredDeepResearchSources(searchConfig)) {
         await appDialog.alert({ message: t("research.notConfigured") })
         return
       }
       if (item) {
-        const llmConfig = useWikiStore.getState().llmConfig
+        const llmConfig = useWikiConfigStore.getState().llmConfig
         // Use pre-generated search queries if available, otherwise fall back to title
         const topic = item.title.replace(/^(Save to Wiki|Create|Research)[:\s]*/i, "").trim() || item.description.split("\n")[0]
         queueResearch(
@@ -155,7 +158,7 @@ export function ReviewView() {
           projectId: project.id,
           bumpDataVersion: true,
         })
-        useWikiStore.getState().openFileInPreview(filePath, pageContent)
+        useWikiFilesStore.getState().openFileInPreview(filePath, pageContent)
 
         resolveItem(id, "Saved to Wiki")
       } catch (err) {
@@ -180,7 +183,7 @@ export function ReviewView() {
       for (const path of candidates) {
         try {
           const content = await readFile(path)
-          useWikiStore.getState().openFileInPreview(path, content)
+          useWikiFilesStore.getState().openFileInPreview(path, content)
           return
         } catch {
           // try next
@@ -206,7 +209,7 @@ export function ReviewView() {
       }
     } else if (actionLooksLikeResearch(action) && project) {
       // Actions with "research" trigger deep research, not just page creation
-      const searchConfig = useWikiStore.getState().searchApiConfig
+      const searchConfig = useWikiConfigStore.getState().searchApiConfig
       if (!hasConfiguredDeepResearchSources(searchConfig)) {
         // No research source — fall through to create a page instead
         if (item) {
@@ -215,7 +218,7 @@ export function ReviewView() {
         return
       }
       if (item) {
-        const llmConfig = useWikiStore.getState().llmConfig
+        const llmConfig = useWikiConfigStore.getState().llmConfig
         const topic = action.replace(/^research\s*/i, "").trim() || item.description.split("\n")[0]
         queueResearch(
           pp,
@@ -296,7 +299,7 @@ export function ReviewView() {
             bumpDataVersion: true,
           })
           const first = created[0]
-          if (first) useWikiStore.getState().openFileInPreview(first.filePath, first.pageContent)
+          if (first) useWikiFilesStore.getState().openFileInPreview(first.filePath, first.pageContent)
 
           resolveItem(id, created.length === 1
             ? `Created: wiki/${created[0].dir}/${created[0].fileName}`
@@ -371,7 +374,7 @@ export function ReviewView() {
       useResearchStore.getState().tasks,
     )
     if (eligibleItems.length === 0) return
-    const state = useWikiStore.getState()
+    const state = useWikiConfigStore.getState()
     if (!hasConfiguredDeepResearchSources(state.searchApiConfig)) {
       await appDialog.alert({ message: t("research.notConfigured") })
       return

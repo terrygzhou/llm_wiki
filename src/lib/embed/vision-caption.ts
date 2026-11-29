@@ -37,8 +37,8 @@
  *   linearly with figure count and we'll routinely 10x the budget
  *   on chart-heavy decks.
  */
-import type { LlmConfig } from "@/stores/wiki-store"
-import { streamChat, type ChatMessage } from "../chat/llm-client"
+import type { LlmConfig } from "@/stores/wiki-config-store"
+import { streamChat, ChatMessage } from "../chat/llm-client"
 import { resolveIngestReasoning } from "@/lib/chat/reasoning-capabilities"
 
 /**

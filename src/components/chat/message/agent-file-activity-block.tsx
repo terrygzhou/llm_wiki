@@ -5,7 +5,9 @@ import { deleteFile, readFile, writeFile } from "@/commands/fs"
 import type { ChatAgentFileChange } from "@/lib/chat/chat-agent-types"
 import { getFileName } from "@/lib/utils/path-utils"
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { groupAgentFileChanges } from "@/lib/utils/agent-file-activity"
 
 export function AgentFileActivity({
@@ -16,8 +18,8 @@ export function AgentFileActivity({
   embedded?: boolean
 }) {
   const { t } = useTranslation()
-  const project = useWikiStore((state) => state.project)
-  const openFileInPreview = useWikiStore((state) => state.openFileInPreview)
+  const project = useWikiFilesStore((state) => state.project)
+  const openFileInPreview = useWikiFilesStore((state) => state.openFileInPreview)
   const [expandedFiles, setExpandedFiles] = useState<Record<string, boolean>>({})
   const [expandedEdits, setExpandedEdits] = useState<Record<string, boolean>>({})
   const [undoing, setUndoing] = useState<string | null>(null)

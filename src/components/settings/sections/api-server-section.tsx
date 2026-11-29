@@ -16,7 +16,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { API_SERVER_BASE_URL, API_SERVER_HEALTH_URL } from "@/lib/utils/api-server-constants"
 import { generateApiToken } from "@/lib/chat/api-token"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import type { SettingsDraft, DraftSetter } from "../settings-types"
 
 interface Props {
@@ -66,7 +68,7 @@ export function ApiServerSection({ draft, setDraft }: Props) {
   const [health, setHealth] = useState<ApiHealth | null>(null)
   const [mcpEntryPath, setMcpEntryPath] = useState<string | null>(null)
   const [mcpPathError, setMcpPathError] = useState<string | null>(null)
-  const persistedApiConfig = useWikiStore((s) => s.apiConfig)
+  const persistedApiConfig = useWikiConfigStore((s) => s.apiConfig)
 
   useEffect(() => {
     let alive = true

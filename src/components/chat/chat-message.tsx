@@ -13,7 +13,9 @@ import {
   ListTree,
 } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { readFile, writeFile, listDirectory } from "@/commands/fs"
 import { lastQueryPages } from "@/components/chat/chat-panel"
 import type { DisplayMessage, MessageReference } from "@/stores/chat-store"
@@ -37,14 +39,14 @@ import type { ChatAgentEvent, ChatAgentEventStage, ChatAgentStep, ChatUserInputF
 import { filterRawSourceTree } from "@/lib/utils/source-filter"
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
 import { getFileCategory, getFileExtension, isTextReadable } from "@/lib/utils/file-types"
-import { AgentFileActivity } from "@/components/chat/agent-file-activity"
+import { AgentFileActivity } from "./message/agent-file-activity-block"
 import { ReferenceKnowledgeGraph } from "@/components/chat/reference-knowledge-graph"
 
 // Module-level cache of source file names
 let cachedSourceFiles: string[] = []
 
 export function useSourceFiles() {
-  const project = useWikiStore((s) => s.project)
+  const project = useWikiFilesStore((s) => s.project)
 
   useEffect(() => {
     if (!project) return
@@ -546,7 +548,7 @@ function CopyButton({ content }: { content: string }) {
 
 function SaveToWikiButton({ content, visible }: { content: string; visible: boolean }) {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
+  const project = useWikiFilesStore((s) => s.project)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -761,9 +763,9 @@ function CitedReferencesPanel({
   onOpenContextDetails?: (references: MessageReference[]) => void
 }) {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const openFileInPreview = useWikiStore((s) => s.openFileInPreview)
-  const setPendingScrollImageSrc = useWikiStore((s) => s.setPendingScrollImageSrc)
+  const project = useWikiFilesStore((s) => s.project)
+  const openFileInPreview = useWikiFilesStore((s) => s.openFileInPreview)
+  const setPendingScrollImageSrc = useWikiFilesStore((s) => s.setPendingScrollImageSrc)
   const [expanded, setExpanded] = useState(false)
   const [outputsExpanded, setOutputsExpanded] = useState(false)
   /**
@@ -973,7 +975,7 @@ function CitedReferencesPanel({
       }
       if (isAnyTxtReference(page)) {
         openFileInPreview(previewPath, previewContent)
-        useWikiStore.getState().setExternalPreview({
+        useWikiFilesStore.getState().setExternalPreview({
           title: page.title,
           path: previewPath,
           source: referenceSourceLabel(page),
@@ -1426,7 +1428,7 @@ function MarkdownContent({ content }: { content: string }) {
   // replies (LLM may surface images that came in via retrieved
   // chunks, e.g. when the chat answer cites a diagram from a wiki
   // page). Same convention the file-preview uses.
-  const projectPath = useWikiStore((s) => s.project?.path ?? null)
+  const projectPath = useWikiFilesStore((s) => s.project?.path ?? null)
 
   // Separate thinking blocks from main content
   const { thinking, answer } = useMemo(() => separateThinking(cleaned), [cleaned])
@@ -1642,8 +1644,8 @@ function processContent(text: string): string {
 }
 
 function WikiLink({ pageName, children }: { pageName: string; children: React.ReactNode }) {
-  const project = useWikiStore((s) => s.project)
-  const openFileInPreview = useWikiStore((s) => s.openFileInPreview)
+  const project = useWikiFilesStore((s) => s.project)
+  const openFileInPreview = useWikiFilesStore((s) => s.openFileInPreview)
   const [exists, setExists] = useState<boolean | null>(null)
   const resolvedPath = useRef<string | null>(null)
 

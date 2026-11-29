@@ -34,7 +34,9 @@ import {
   shouldCaptureClaudeDiagnostic,
   streamClaudeCodeCli,
 } from "./claude-cli-transport"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { mockProject } from "@/test-helpers/fixtures/mock-project"
 import { mockLlmConfig, mockStreamCallbacks } from "@/test-helpers/fixtures/mock-llm-response"
 import type { ChatMessage } from "./llm-providers"
@@ -55,7 +57,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   tauriMocks.reset()
   tauriMocks.invoke.mockResolvedValue(undefined)
-  useWikiStore.setState({ project: mockProject() })
+  useWikiFilesStore.setState({ project: mockProject() })
 })
 
 describe("createClaudeCodeStreamParser", () => {
@@ -296,7 +298,7 @@ describe("streamClaudeCodeCli", () => {
   })
 
   it("surfaces an error without spawning when no project is active", async () => {
-    useWikiStore.setState({ project: null })
+    useWikiFilesStore.setState({ project: null })
     const callbacks = makeCallbacks()
 
     await streamClaudeCodeCli(

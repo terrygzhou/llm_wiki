@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next"
 import { Clock3, RotateCcw, X } from "lucide-react"
 import { listFileHistory, restoreFileHistory, type FileHistoryEntry } from "@/commands/fs"
 import { summarizeAgentFileChange } from "@/lib/utils/agent-file-activity"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 
 export function FileHistoryButton({ filePath, currentContent }: { filePath: string; currentContent: string }) {
   const { t } = useTranslation()
-  const project = useWikiStore((state) => state.project)
-  const openFileInPreview = useWikiStore((state) => state.openFileInPreview)
+  const project = useWikiFilesStore((state) => state.project)
+  const openFileInPreview = useWikiFilesStore((state) => state.openFileInPreview)
   const [open, setOpen] = useState(false)
   const [entries, setEntries] = useState<FileHistoryEntry[]>([])
   const [selected, setSelected] = useState<FileHistoryEntry | null>(null)

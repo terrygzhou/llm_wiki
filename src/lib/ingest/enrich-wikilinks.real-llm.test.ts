@@ -18,7 +18,10 @@ import { realFs, createTempProject, readFileRaw } from "@/test-helpers/fs-temp"
 vi.mock("@/commands/fs", () => realFs)
 
 import { enrichWithWikilinks } from "./enrich-wikilinks"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { enrichScenarios } from "@/test-helpers/scenarios/enrich-scenarios"
 
 const LLM_PROVIDER = (process.env.LLM_PROVIDER ?? "ollama") as "ollama" | "minimax"
@@ -53,16 +56,16 @@ async function setup(scenario: typeof enrichScenarios[number]): Promise<Ctx> {
     await fs.writeFile(full, content, "utf-8")
   }
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "test",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig(
+  useWikiConfigStore.getState().setLlmConfig(
     LLM_PROVIDER === "minimax"
       ? {
           provider: "custom",
@@ -109,7 +112,7 @@ describe("real-LLM enrich-wikilinks scenarios (4)", () => {
         await enrichWithWikilinks(
           ctx.tmp.path,
           pagePath,
-          useWikiStore.getState().llmConfig,
+          useWikiConfigStore.getState().llmConfig,
         )
         const elapsedS = ((Date.now() - t0) / 1000).toFixed(1)
 

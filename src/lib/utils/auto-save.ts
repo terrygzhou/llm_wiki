@@ -1,7 +1,9 @@
 import { useReviewStore } from "@/stores/review-store"
 import { useLintStore } from "@/stores/lint-store"
 import { useChatStore } from "@/stores/chat-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { saveReviewItems, saveLintItems, saveChatHistory, saveChatPreferences } from "../tauri/persist"
 
 let reviewTimer: ReturnType<typeof setTimeout> | null = null
@@ -30,7 +32,7 @@ function clearTimers(): void {
 export async function flushAndSuspendAutoSave(): Promise<void> {
   suspended = true
   clearTimers()
-  const projectPath = useWikiStore.getState().project?.path
+  const projectPath = useWikiFilesStore.getState().project?.path
   if (!projectPath) return
   const review = useReviewStore.getState().items
   const lint = useLintStore.getState().items
@@ -84,7 +86,7 @@ export function setupAutoSave(): void {
   // Auto-save review items (debounced 1s)
   useReviewStore.subscribe((state) => {
     if (suspended) return
-    const projectPath = useWikiStore.getState().project?.path
+    const projectPath = useWikiFilesStore.getState().project?.path
     if (reviewTimer) clearTimeout(reviewTimer)
     reviewTimer = setTimeout(() => {
       if (projectPath) {
@@ -96,7 +98,7 @@ export function setupAutoSave(): void {
   // Auto-save lint items (debounced 1s)
   useLintStore.subscribe((state) => {
     if (suspended) return
-    const projectPath = useWikiStore.getState().project?.path
+    const projectPath = useWikiFilesStore.getState().project?.path
     if (lintTimer) clearTimeout(lintTimer)
     lintTimer = setTimeout(() => {
       if (projectPath) {
@@ -109,7 +111,7 @@ export function setupAutoSave(): void {
   useChatStore.subscribe((state) => {
     if (suspended) return
     if (state.isStreaming) return
-    const projectPath = useWikiStore.getState().project?.path
+    const projectPath = useWikiFilesStore.getState().project?.path
     if (chatTimer) clearTimeout(chatTimer)
     chatTimer = setTimeout(() => {
       if (projectPath) {

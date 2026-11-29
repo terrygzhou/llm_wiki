@@ -20,7 +20,7 @@ vi.mock("../chat/llm-client", async () => {
 })
 
 import { captionImage, CAPTION_PROMPT } from "./vision-caption"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import type { ChatMessage } from "../chat/llm-providers"
 
 const cfg: LlmConfig = {

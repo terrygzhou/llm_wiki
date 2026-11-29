@@ -1,6 +1,8 @@
 import { useEffect, useCallback, useRef } from "react"
 import { X } from "lucide-react"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { readFile, writeFile } from "@/commands/fs"
 import { getFileCategory, isBinary, isExtractedTextPreviewFile } from "@/lib/utils/file-types"
 import { WikiEditor } from "@/components/editor/wiki-editor"
@@ -8,12 +10,12 @@ import { FilePreview } from "@/components/editor/file-preview"
 import { getFileName } from "@/lib/utils/path-utils"
 
 export function PreviewPanel() {
-  const selectedFile = useWikiStore((s) => s.selectedFile)
-  const fileContent = useWikiStore((s) => s.fileContent)
-  const previewContentPath = useWikiStore((s) => s.previewContentPath)
-  const externalPreview = useWikiStore((s) => s.externalPreview)
-  const setFileContent = useWikiStore((s) => s.setFileContent)
-  const closePreview = useWikiStore((s) => s.closePreview)
+  const selectedFile = useWikiFilesStore((s) => s.selectedFile)
+  const fileContent = useWikiFilesStore((s) => s.fileContent)
+  const previewContentPath = useWikiFilesStore((s) => s.previewContentPath)
+  const externalPreview = useWikiFilesStore((s) => s.externalPreview)
+  const setFileContent = useWikiFilesStore((s) => s.setFileContent)
+  const closePreview = useWikiFilesStore((s) => s.closePreview)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Snapshot of what was most recently loaded from disk. Milkdown re-emits
   // `markdownUpdated` on initial parse (before the user types anything),

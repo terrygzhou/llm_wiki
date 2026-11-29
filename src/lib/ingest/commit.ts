@@ -10,8 +10,12 @@ import {
   listDirectory,
 } from "@/commands/fs"
 import { streamChat } from "@/lib/llm-client"
-import type { LlmConfig, ReasoningConfig } from "@/stores/wiki-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { LlmConfig, ReasoningConfig } from "@/stores/wiki-config-store"
+
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { parseWithMineruResult } from "@/lib/mineru"
 import { useChatStore } from "@/stores/chat-store"
 import { useActivityStore } from "@/stores/activity-store"
@@ -34,7 +38,7 @@ import {
   extractAndSaveSourceImages,
   extractAndSaveMarkdownImages,
   buildImageMarkdownSection,
-  type SavedImage,
+  SavedImage,
 } from "@/lib/extract-source-images"
 import {
   captionMarkdownImages,
@@ -252,7 +256,7 @@ async function autoIngestImpl(
   // ── MinerU preprocessing for PDF files ──
   const lowerExt = fileName.includes(".") ? fileName.split(".").pop()?.toLowerCase() : ""
   const isPdf = lowerExt === "pdf"
-  const mineruCfg = useWikiStore.getState().mineruConfig
+  const mineruCfg = useWikiConfigStore.getState().mineruConfig
   let mineruSucceeded = false
   let mineruSavedImages: SavedImage[] = []
   const mineruConfigured = mineruCfg.backend === "local" || Boolean(mineruCfg.token)
@@ -299,7 +303,7 @@ async function autoIngestImpl(
     tryReadFile(`${pp}/wiki/index.md`),
     tryReadFile(`${pp}/wiki/overview.md`),
   ])
-  if (useWikiStore.getState().sourceWatchConfig.persistExtractedMarkdown) {
+  if (useWikiConfigStore.getState().sourceWatchConfig.persistExtractedMarkdown) {
     try {
       await persistParsedMarkdown(pp, sp, sourceContent)
     } catch (err) {
@@ -360,7 +364,7 @@ async function autoIngestImpl(
         // doesn't proactively scrub old wiki content. The user
         // would need to delete the wiki/sources/<slug>.md page
         // to start clean.)
-        const mmCfg = useWikiStore.getState().multimodalConfig
+        const mmCfg = useWikiConfigStore.getState().multimodalConfig
         if (!mmCfg.enabled) {
           console.log(
             `[ingest:caption] cache-hit + disabled — skipping caption + safety-net inject (${savedImages.length} image(s) untouched on disk)`,
@@ -500,7 +504,7 @@ async function autoIngestImpl(
     pp,
     appendSavedImageRefsForCaption(sourceContent, savedImages),
   )
-  const mmCfg = useWikiStore.getState().multimodalConfig
+  const mmCfg = useWikiConfigStore.getState().multimodalConfig
   const captionLlm = resolveCaptionConfig(mmCfg, llmConfig)
   if (!mmCfg.enabled && savedImages.length > 0) {
     // Strip recognized `![alt](url)` references with the shared parser. Preserve a single space
@@ -1067,7 +1071,7 @@ async function autoIngestImpl(
   }
 
   // ── Step 6: Generate embeddings (if enabled) ───────────────
-  const embCfg = useWikiStore.getState().embeddingConfig
+  const embCfg = useWikiConfigStore.getState().embeddingConfig
   if (embCfg.enabled && embCfg.model && writtenPaths.length > 0) {
     try {
       const { embedPage, wikiPageIdFromPath } = await import("@/lib/embedding")
@@ -1453,7 +1457,7 @@ async function writeFileBlocks(
   const hardFailures: string[] = []
   const projectSchemaRouting = await loadProjectWikiSchemaRouting(projectPath)
 
-  const targetLang = useWikiStore.getState().outputLanguage
+  const targetLang = useWikiConfigStore.getState().outputLanguage
   const today = currentWikiDate()
 
   for (const { path: rawRelativePath, content: rawContent } of blocks) {
@@ -1750,7 +1754,7 @@ async function reembedSourceSummary(
   sourceIdentity: string,
   sourceSummarySlug: string,
 ): Promise<void> {
-  const embCfg = useWikiStore.getState().embeddingConfig
+  const embCfg = useWikiConfigStore.getState().embeddingConfig
   if (!embCfg.enabled || !embCfg.model) return
   const sourceSummaryFullPath = `${pp}/wiki/sources/${sourceSummarySlug}.md`
   try {
@@ -2050,7 +2054,7 @@ async function executeIngestWritesImpl(
   // the full rationale. When captioning is disabled, we skip the
   // safety-net inject here too so the executeIngestWrites path
   // stays consistent with autoIngest.
-  const mmCfgWrites = useWikiStore.getState().multimodalConfig
+  const mmCfgWrites = useWikiConfigStore.getState().multimodalConfig
   if (ingestSource && mmCfgWrites.enabled) {
     let extractionKey: string | null = null
     try {

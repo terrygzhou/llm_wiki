@@ -39,7 +39,9 @@ import {
 } from "./dedup-queue"
 import { executeMerge } from "./dedup-runner"
 import { readFile, writeFile } from "@/commands/fs"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import type { DuplicateGroup } from "./dedup"
 
 const mockExecuteMerge = vi.mocked(executeMerge)
@@ -62,7 +64,7 @@ beforeEach(async () => {
   mockReadFile.mockRejectedValue(new Error("ENOENT"))
   mockWriteFile.mockResolvedValue(undefined as unknown as void)
 
-  useWikiStore.getState().setLlmConfig({
+  useWikiConfigStore.getState().setLlmConfig({
     provider: "openai",
     apiKey: "test-key",
     model: "gpt-4",

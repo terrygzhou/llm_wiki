@@ -1,7 +1,7 @@
 // prompt.ts — prompt-building blocks + budget math + chunking.
 // Split from src/lib/ingest/ingest.ts (M2 of refactor-web-app).
 
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import type { MergeFn } from "@/lib/page-merge"
 import { GENERATION_WIKI_TYPES } from "@/lib/wiki-page-types"
 import { computeContextBudget } from "@/lib/context-budget"
