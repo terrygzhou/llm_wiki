@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "llm-wiki/docs/design/tokens.schema.json",
+  "title": "llm-wiki web design tokens",
+  "description": "Machine-readable extract of the design tokens in src/index.css. The CSS file is the source of truth; this file + scripts/check-design-tokens.mjs are the CI-enforceable mirror. Regenerate with: node scripts/generate-tokens-audit.mjs",
+  "type": "object",
+  "required": ["meta"],
+  "patternProperties": {
+    "^--": {
+      "type": "object",
+      "required": ["$type", "light", "dark"],
+      "properties": {
+        "$type": {
+          "type": "string",
+          "enum": ["color", "dimension", "number", "type", "font"]
+        },
+        "light": { "type": "string" },
+        "dark": { "type": "string" },
+        "description": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "^meta$": {
+      "type": "object",
+      "required": ["name", "source"],
+      "properties": {
+        "name": { "type": "string" },
+        "source": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "^audit$": {
+      "type": "object",
+      "required": ["light", "dark"],
+      "properties": {
+        "light": { "$ref": "#/definitions/themeAudit" },
+        "dark": { "$ref": "#/definitions/themeAudit" },
+        "note": { "type": "string" }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "themeAudit": {
+      "type": "object",
+      "required": ["pairs", "manifest"],
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label"],
+            "anyOf": [
+              { "required": ["status"], "properties": { "status": { "const": "missing-token" } } },
+              {
+                "required": ["fg", "bg", "ratio", "aa45", "aaLarge3"],
+                "properties": {
+                  "label": { "type": "string" },
+                  "fg": { "$ref": "#/definitions/pairColor" },
+                  "bg": { "$ref": "#/definitions/pairColor" },
+                  "ratio": { "type": "number", "minimum": 1, "maximum": 21 },
+                  "aa45": { "type": "boolean", "description": "true only when ratio >= 4.5 (WCAG AA, normal text)" },
+                  "aaLarge3": { "type": "boolean", "description": "true when ratio >= 3.0 (WCAG AA large text / UI components)" }
+                }
+              }
+            ]
+          }
+        },
+        "manifest": {
+          "type": "object",
+          "required": ["display-name-background", "theme-color"],
+          "properties": {
+            "display-name-background": { "$ref": "#/definitions/hex" },
+            "theme-color": { "$ref": "#/definitions/hex" }
+          }
+        }
+      }
+    },
+    "pairColor": {
+      "type": "object",
+      "required": ["token", "srgb"],
+      "properties": {
+        "token": { "type": "string", "pattern": "^--" },
+        "srgb": { "$ref": "#/definitions/hex" }
+      }
+    },
+    "hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    }
+  }
+}

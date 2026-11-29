@@ -110,7 +110,7 @@ export function PageLinksPanel({ filePath, onClose }: { filePath: string; onClos
       <header className="flex h-11 items-center gap-2 border-b border-border px-3">
         <Link2 className="h-4 w-4 text-primary" />
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{t("editor.pageLinks.title")}</h2>
-        {!loading && <span className="text-[10px] text-muted-foreground">{total}</span>}
+        {!loading && <span className="text-caption text-muted-foreground">{total}</span>}
         <button type="button" onClick={onClose} className="p-1 text-muted-foreground hover:text-foreground" aria-label={t("editor.pageLinks.title")}>
           <X className="h-4 w-4" />
         </button>
@@ -156,7 +156,7 @@ function LinkSection({
       <div className="flex items-center gap-2 bg-muted/30 px-3 py-2">
         <Icon className="h-3.5 w-3.5 text-muted-foreground" />
         <h3 className="flex-1 text-xs font-medium">{title}</h3>
-        <span className="text-[10px] text-muted-foreground">{entries.length}</span>
+        <span className="text-caption text-muted-foreground">{entries.length}</span>
       </div>
       {entries.length === 0 ? (
         <p className="px-3 py-3 text-xs text-muted-foreground">{empty}</p>
@@ -165,8 +165,8 @@ function LinkSection({
           <div key={`${entry.title}:${index}`} className="border-t border-border/50 px-3 py-2 first:border-t-0">
             <span className="block truncate text-xs font-medium text-amber-700 dark:text-amber-300">{entry.title}</span>
             <div className="mt-1.5 flex gap-1">
-              <button type="button" disabled={Boolean(creatingTitle)} onClick={() => void onCreate?.(entry, false)} className="inline-flex items-center gap-1 border border-border px-1.5 py-1 text-[10px] text-foreground hover:bg-accent disabled:opacity-50"><Plus className="h-3 w-3" />{t("editor.pageLinks.create")}</button>
-              <button type="button" disabled={Boolean(creatingTitle)} onClick={() => void onCreate?.(entry, true)} className="inline-flex items-center gap-1 bg-primary px-1.5 py-1 text-[10px] text-primary-foreground disabled:opacity-50">
+              <button type="button" disabled={Boolean(creatingTitle)} onClick={() => void onCreate?.(entry, false)} className="inline-flex items-center gap-1 border border-border px-1.5 py-1 text-caption text-foreground hover:bg-accent disabled:opacity-50"><Plus className="h-3 w-3" />{t("editor.pageLinks.create")}</button>
+              <button type="button" disabled={Boolean(creatingTitle)} onClick={() => void onCreate?.(entry, true)} className="inline-flex items-center gap-1 bg-primary px-1.5 py-1 text-caption text-primary-foreground disabled:opacity-50">
                 {creatingTitle === entry.title ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />} {t("editor.pageLinks.draft")}
               </button>
             </div>
@@ -180,7 +180,7 @@ function LinkSection({
             className="block w-full border-t border-border/50 px-3 py-2 text-left first:border-t-0 enabled:hover:bg-accent disabled:cursor-default"
           >
             <span className="block truncate text-xs font-medium text-foreground">{entry.title}</span>
-            {entry.snippet && <span className="mt-0.5 line-clamp-2 block text-[11px] leading-4 text-muted-foreground">{entry.snippet}</span>}
+            {entry.snippet && <span className="mt-0.5 line-clamp-2 block text-xs leading-4 text-muted-foreground">{entry.snippet}</span>}
           </button>
         ))
       )}

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>LLM-Wiki PWA shell — design mockup (EYWA-53)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Token values transcribed from src/index.css (oklch, in-gamut). */
+:root{
+  --background:oklch(1 0 0);--foreground:oklch(0.145 0 0);
+  --primary:oklch(0.205 0 0);--primary-foreground:oklch(0.985 0 0);
+  --secondary:oklch(0.97 0 0);--secondary-foreground:oklch(0.205 0 0);
+  --muted:oklch(0.97 0 0);--muted-foreground:oklch(0.556 0 0);
+  --accent:oklch(0.97 0 0);--accent-foreground:oklch(0.205 0 0);
+  --destructive:oklch(0.577 0.245 27.325);--destructive-foreground:oklch(1 0 0);
+  --border:oklch(0.922 0 0);--input:oklch(0.922 0 0);
+  --ring:oklch(0.708 0 0);
+  --sidebar:oklch(0.985 0 0);--sidebar-foreground:oklch(0.205 0 0);
+  --sidebar-primary:oklch(0.205 0 0);
+  --sidebar-accent:oklch(0.97 0 0);--sidebar-border:oklch(0.922 0 0);
+  --sidebar-ring:oklch(0.708 0 0);
+  --radius:0.625rem;--radius-sm:calc(var(--radius)*0.6);--radius-md:calc(var(--radius)*0.8);
+  --radius-lg:var(--radius);--radius-xl:calc(var(--radius)*1.4);
+  --text-caption:0.625rem;--text-caption--line-height:1rem;
+  --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+[data-theme="dark"]{
+  --background:oklch(0.16 0.005 260);--foreground:oklch(0.985 0 0);
+  --primary:oklch(0.922 0 0);--primary-foreground:oklch(0.205 0 0);
+  --secondary:oklch(0.269 0.005 260);--secondary-foreground:oklch(0.985 0 0);
+  --muted:oklch(0.269 0.005 260);--muted-foreground:oklch(0.708 0 0);
+  --accent:oklch(0.269 0.005 260);--accent-foreground:oklch(0.985 0 0);
+  --destructive:oklch(0.704 0.191 22.216);--destructive-foreground:oklch(0.145 0 0);
+  --border:oklch(0.28 0 0);--input:oklch(0.28 0 0);
+  --ring:oklch(0.556 0 0);
+  --sidebar:oklch(0.18 0.005 260);--sidebar-foreground:oklch(0.985 0 0);
+  --sidebar-primary:oklch(0.488 0.243 264.376);
+  --sidebar-accent:oklch(0.269 0.005 260);--sidebar-border:oklch(0.28 0 0);
+  --sidebar-ring:oklch(0.556 0 0);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--font-sans);font-size:0.875rem;line-height:1.6;color:var(--foreground);
+  background:var(--background);transition:background .15s}
+.caption{font-size:var(--text-caption);line-height:var(--text-caption--line-height);
+  letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground)}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:var(--radius-md);color:var(--sidebar-foreground)}
+.icon-btn:hover{background:var(--sidebar-accent)}
+.icon-btn.active{background:var(--sidebar-accent);color:var(--sidebar-primary);font-weight:600}
+.icon-btn.active::before{content:"";position:absolute;inset-inline-start:-4px;width:3px;height:22px;
+  background:var(--sidebar-primary);border-radius:2px}
+.icon-btn{position:relative}
+.shell{display:grid;grid-template-columns:64px minmax(0,1fr) 360px;height:100vh}
+/* rail */
+.rail{background:var(--sidebar);border-inline-end:1px solid var(--sidebar-border);
+  display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
+.rail .logo{width:32px;height:32px;border-radius:var(--radius-md);background:var(--sidebar-primary);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:12px}
+.rail .spacer{flex:1}
+/* toolbar */
+.toolbar{display:flex;align-items:center;gap:16px;padding:10px 20px;border-bottom:1px solid var(--border);height:56px}
+.project{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;
+  border:1px solid var(--input);border-radius:var(--radius-md);background:var(--background);font-weight:600}
+.project .dot{width:8px;height:8px;border-radius:99px;background:var(--primary)}
+.tabs{display:flex;gap:4px}
+.tab{padding:7px 14px;border-radius:var(--radius-md);color:var(--muted-foreground);font-weight:500}
+.tab:hover{background:var(--accent);color:var(--foreground)}
+.tab.on{background:var(--accent);color:var(--foreground)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;
+  background:var(--secondary);color:var(--secondary-foreground);font-size:.75rem}
+.chip .dot{width:7px;height:7px;border-radius:99px;background:var(--destructive)}
+.toolbar .spacer{flex:1}
+/* content: chat */
+.content{display:flex;flex-direction:column;min-width:0}
+.chat{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:24px;overflow:auto}
+.msg{max-width:720px;margin:12px auto}
+.msg .who{font-size:.625rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground);margin-bottom:4px}
+.bubble{padding:12px 16px;border-radius:var(--radius-xl);border:1px solid var(--border);background:var(--background)}
+.msg.me .bubble{background:var(--primary);color:var(--primary-foreground);border:none;margin-left:auto;width:fit-content}
+.inputbar{display:flex;gap:8px;padding:12px 24px;border-top:1px solid var(--border)}
+.inputbar input{flex:1;height:44px;padding:0 14px;border:1px solid var(--input);
+  border-radius:var(--radius-md);background:var(--background);font:inherit;color:inherit}
+.btn{height:36px;padding:0 14px;border-radius:var(--radius-md);background:var(--primary);
+  color:var(--primary-foreground);font-weight:600}
+/* right panel */
+.panel{border-inline-start:1px solid var(--border);background:var(--sidebar);padding:16px;overflow:auto}
+.panel h3{font-size:.875rem;font-weight:600;margin:14px 0 8px}
+.kv{display:flex;justify-content:space-between;font-size:.8125rem;color:var(--muted-foreground);
+  padding:6px 0;border-bottom:1px solid var(--sidebar-border)}
+.badge{display:inline-block;font-size:.625rem;padding:2px 8px;border-radius:99px;
+  background:var(--secondary);color:var(--secondary-foreground);margin-left:8px}
+.badge.err{background:color-mix(in oklab,var(--destructive) 15%,transparent);color:var(--destructive)}
+/* mobile */
+@media (max-width:767px){
+  .shell{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;height:100dvh}
+  .rail,.panel{display:none}
+  .toolbar{justify-content:space-between;padding:0 12px}
+  .tabs,.chip{display:none}
+  .chat{padding:16px}
+  .inputbar{padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .tabbar{display:flex}
+  .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:8px 0 6px;color:var(--muted-foreground)}
+  .tabbar .cap{font-size:.5625rem}
+  .tabbar .on{color:var(--foreground)}
+  .tabbar .on .cap{font-weight:700}
+}
+.tabbar{display:none;border-top:1px solid var(--border);background:var(--background)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Primary">
+    <div class="logo">L</div>
+    <button class="icon-btn active" aria-label="Chat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+    <button class="icon-btn" aria-label="Wiki"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6a2 2 0 0 0-2 2v15zM4 22a2 2 0 0 1 2-2h14v-1"/></svg></button>
+    <button class="icon-btn" aria-label="Sources"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
+    <button class="icon-btn" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+    <button class="icon-btn" aria-label="Graph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 7l4 9M17 7l-4 9M7 6h10"/></svg></button>
+    <div class="spacer"></div>
+    <button class="icon-btn" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.8l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.8-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.8.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.8 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.8.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.8-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.8V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </nav>
+
+  <div class="content">
+    <div class="toolbar">
+      <button class="project"><span class="dot"></span>eywa-wiki <span style="opacity:.5">▾</span></button>
+      <div class="tabs">
+        <button class="tab on">Chat</button><button class="tab">Wiki</button>
+        <button class="tab">Sources</button><button class="tab">Search</button>
+        <button class="tab">Graph</button><button class="tab">Lint</button><button class="tab">Review</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="chip"><span class="dot"></span>Agent · thinking</span>
+    </div>
+    <div class="chat">
+      <div class="msg"><div class="who">You</div><div class="bubble">Summarize the ingest pipeline and point out where the vector store writes happen.</div></div>
+      <div class="msg"><div class="who">Assistant</div><div class="bubble">The pipeline runs in three stages — parse (markdown or MinerU), chunk (512-token windows, 64 overlap), embed via the configured provider. Writes to the vector store happen only in stage 3, guarded by <code>vector_optimize_chunks</code>…</div></div>
+    </div>
+    <div class="inputbar">
+      <input placeholder="Ask about your wiki…" aria-label="Message">
+      <button class="btn">Ask</button>
+    </div>
+  </div>
+
+  <aside class="panel" aria-label="Activity">
+    <div class="caption">Activity</div>
+    <h3>File sync <span class="badge">3 queued</span></h3>
+    <div class="kv"><span>sources/notes/agent-design.md</span><span>modified</span></div>
+    <div class="kv"><span>wiki/pipelines/ingest.md</span><span>reindexed</span></div>
+    <h3>Ingest jobs</h3>
+    <div class="kv"><span>clip-watch batch · 12 items</span><span class="badge err">failed 2</span></div>
+    <div class="kv"><span>scheduled import · daily</span><span>ok · 14:02</span></div>
+    <h3>Project</h3>
+    <div class="kv"><span>Pages</span><span>1,204</span></div>
+    <div class="kv"><span>Vector chunks</span><span>8,912</span></div>
+    <div class="kv"><span>Last backup</span><span>2 h ago</span></div>
+  </aside>
+
+  <nav class="tabbar" aria-label="Mobile">
+    <button class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="cap">Chat</span></button>
+    <button><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6a2 2 0 0 0-2 2v15zM4 22a2 2 0 0 1 2-2h14v-1"/></svg><span class="cap">Wiki</span></button>
+    <button><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="cap">Sources</span></button>
+    <button><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="cap">More</span></button>
+  </nav>
+</div>
+<script>
+/* Theme preview: this file previews the LIGHT tokens by default. To preview dark,
+   change <html data-theme="light"> above to data-theme="dark".
+   NOTE: no runtime switcher is wired here — the web app owns theme selection
+   (src/lib/utils/theme.ts, class-based .dark on <html>). Static preview. */
+</script>
+</body>
+</html>

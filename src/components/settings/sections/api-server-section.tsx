@@ -342,13 +342,13 @@ export function ApiServerSection({ draft, setDraft }: Props) {
 
         <div className="grid grid-cols-1 gap-3 rounded-md border border-border/60 bg-background/40 p-3 text-sm sm:grid-cols-2">
           <div className="space-y-0.5">
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">
               {t("settings.sections.apiServer.status", { defaultValue: "Status" })}
             </div>
             <div className={`font-mono text-xs ${statusToneClass}`}>{statusLabel}</div>
           </div>
           <div className="space-y-0.5">
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">
               {t("settings.sections.apiServer.baseUrl", { defaultValue: "Base URL" })}
             </div>
             <div className="font-mono text-xs">{API_SERVER_BASE_URL}</div>
@@ -360,7 +360,7 @@ export function ApiServerSection({ draft, setDraft }: Props) {
             <ExternalLink className="h-3.5 w-3.5" />
             {t("settings.sections.apiServer.openHealth", { defaultValue: "Open /health" })}
           </Button>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {t("settings.sections.apiServer.openHealthHint", {
               defaultValue: "/health never requires authentication. Other endpoints follow the access mode below, except Agent chat, which always requires a token.",
             })}
@@ -515,7 +515,7 @@ export function ApiServerSection({ draft, setDraft }: Props) {
               : t("settings.sections.apiServer.copy", { defaultValue: "Copy" })}
           </Button>
         </div>
-        <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-background/60 px-3 py-2 text-[11px] font-mono leading-relaxed">
+        <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-background/60 px-3 py-2 text-xs font-mono leading-relaxed">
           {hasUnsavedApiConfig
             ? t("settings.sections.apiServer.saveFirstExample", {
                 defaultValue: "Save settings first, then copy an example request.",
@@ -565,7 +565,7 @@ export function ApiServerSection({ draft, setDraft }: Props) {
             {t("settings.sections.apiServer.chatTokenRequired", { defaultValue: "Agent chat and its cancellation endpoint always require a token, even when read endpoints allow unauthenticated access." })}
           </span>
         </div>
-        <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-background/60 px-3 py-2 text-[11px] font-mono leading-relaxed">
+        <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-background/60 px-3 py-2 text-xs font-mono leading-relaxed">
           {hasUnsavedApiConfig
             ? t("settings.sections.apiServer.saveFirstExample", { defaultValue: "Save settings first, then copy an example request." })
             : sampleChatCurl}
@@ -598,7 +598,7 @@ export function ApiServerSection({ draft, setDraft }: Props) {
                 className="flex flex-wrap items-baseline gap-2 rounded border border-border/40 bg-background/50 px-2 py-1"
               >
                 <span
-                  className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${methodClass}`}
+                  className={`inline-block rounded px-1.5 py-0.5 text-caption font-semibold ${methodClass}`}
                 >
                   {endpoint.method}
                 </span>
@@ -664,7 +664,7 @@ export function ApiServerSection({ draft, setDraft }: Props) {
               {mcpPathError}
             </p>
           )}
-          <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-background/60 px-3 py-2 text-[11px] font-mono leading-relaxed">
+          <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-background/60 px-3 py-2 text-xs font-mono leading-relaxed">
             {hasUnsavedApiConfig
               ? t("settings.sections.apiServer.saveFirstExample", {
                   defaultValue: "Save settings first, then copy an example request.",

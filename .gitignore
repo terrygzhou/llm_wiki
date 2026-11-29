@@ -16,8 +16,11 @@ src-tauri/gen/
 .env
 .env.local
 .env.*.local
-# Internal docs (not shipped)
-docs/
+# Internal docs (not shipped) — except docs/design/, which is the
+# committed design contract for the web build (EYWA-53).
+docs/*
+!docs/design/
+!docs/design/**
 AGENTS.md
 # Benchmark and test data (local only)
 tests/
