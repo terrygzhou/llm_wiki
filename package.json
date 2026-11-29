@@ -14,7 +14,9 @@
     "test:llm": "vitest run real-llm --no-file-parallelism --reporter=verbose",
     "mcp:build": "npm --prefix mcp-server run build",
     "mcp:test": "npm --prefix mcp-server test",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "lint": "eslint .",
+    "lint:components": "eslint src/components/"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",

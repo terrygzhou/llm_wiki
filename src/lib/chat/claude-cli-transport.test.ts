@@ -1,5 +1,4 @@
 import { beforeEach, describe, it, expect, vi } from "vitest"
-
 const tauriMocks = vi.hoisted(() => {
   const listeners: Record<string, (event: { payload: unknown }) => void> = {}
   return {
@@ -36,44 +35,27 @@ import {
   streamClaudeCodeCli,
 } from "./claude-cli-transport"
 import { useWikiStore } from "@/stores/wiki-store"
-import type { LlmConfig } from "@/stores/wiki-store"
+import { mockProject } from "@/test-helpers/fixtures/mock-project"
+import { mockLlmConfig, mockStreamCallbacks } from "@/test-helpers/fixtures/mock-llm-response"
 import type { ChatMessage } from "./llm-providers"
-import type { StreamCallbacks } from "./llm-client"
 
-function defaultConfig(): LlmConfig {
-  return {
-    provider: "claude-code",
-    apiKey: "",
-    model: "claude-sonnet-4-6",
-    ollamaUrl: "",
-    customEndpoint: "",
-    maxContextSize: 200000,
-  }
-}
+const defaultConfig = mockLlmConfig({
+  provider: "claude-code",
+  model: "claude-sonnet-4-6",
+  maxContextSize: 200000,
+})
 
 function defaultMessages(): ChatMessage[] {
   return [{ role: "user", content: "Analyze this source." }]
 }
 
-function makeCallbacks(): StreamCallbacks {
-  return {
-    onToken: vi.fn(),
-    onDone: vi.fn(),
-    onError: vi.fn(),
-  }
-}
+const makeCallbacks = mockStreamCallbacks
 
 beforeEach(() => {
   vi.clearAllMocks()
   tauriMocks.reset()
   tauriMocks.invoke.mockResolvedValue(undefined)
-  useWikiStore.setState({
-    project: {
-      id: "project-1",
-      name: "Project",
-      path: "/Users/me/wiki-project",
-    },
-  })
+  useWikiStore.setState({ project: mockProject() })
 })
 
 describe("createClaudeCodeStreamParser", () => {
@@ -206,7 +188,7 @@ describe("streamClaudeCodeCli", () => {
     }))
 
     const stream = streamClaudeCodeCli(
-      defaultConfig(),
+      defaultConfig,
       defaultMessages(),
       callbacks,
     ).finally(() => {
@@ -259,7 +241,7 @@ describe("streamClaudeCodeCli", () => {
     const callbacks = makeCallbacks()
 
     const stream = streamClaudeCodeCli(
-      { ...defaultConfig(), localCliIsolation: true },
+      { ...defaultConfig, localCliIsolation: true },
       defaultMessages(),
       callbacks,
     )
@@ -288,7 +270,7 @@ describe("streamClaudeCodeCli", () => {
     const callbacks = makeCallbacks()
 
     const stream = streamClaudeCodeCli(
-      defaultConfig(),
+      defaultConfig,
       defaultMessages(),
       callbacks,
     )
@@ -318,7 +300,7 @@ describe("streamClaudeCodeCli", () => {
     const callbacks = makeCallbacks()
 
     await streamClaudeCodeCli(
-      defaultConfig(),
+      defaultConfig,
       defaultMessages(),
       callbacks,
     )
@@ -335,7 +317,7 @@ describe("streamClaudeCodeCli", () => {
     const callbacks = makeCallbacks()
 
     const stream = streamClaudeCodeCli(
-      defaultConfig(),
+      defaultConfig,
       defaultMessages(),
       callbacks,
     )
@@ -365,7 +347,7 @@ describe("streamClaudeCodeCli", () => {
     const callbacks = makeCallbacks()
 
     await streamClaudeCodeCli(
-      defaultConfig(),
+      defaultConfig,
       defaultMessages(),
       callbacks,
       controller.signal,
@@ -396,7 +378,7 @@ describe("streamClaudeCodeCli", () => {
     )
 
     const stream = streamClaudeCodeCli(
-      defaultConfig(),
+      defaultConfig,
       defaultMessages(),
       callbacks,
       controller.signal,
