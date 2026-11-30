@@ -1,0 +1,24 @@
+{
+  "name": "llm-wiki-server",
+  "version": "0.1.0",
+  "description": "Deployable Node web backend for LLM Wiki (ADR-001/003)",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "bin": {
+    "llm-wiki-server": "dist/src/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.7.3"
+  }
+}
