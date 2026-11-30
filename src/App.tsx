@@ -171,6 +171,9 @@ function App() {
     ;(window as unknown as { __llmwiki_setView?: (view: string) => void }).__llmwiki_setView = (view: string) => {
       useWikiStore.getState().setActiveView(view as never)
     }
+    ;(window as unknown as { __llmwiki_openFile?: (path: string) => void }).__llmwiki_openFile = (path: string) => {
+      useWikiStore.getState().openFileInPreview(path, "")
+    }
   }, [])
 
   // Dev-only helper for visually testing the update-banner UX.

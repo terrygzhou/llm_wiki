@@ -11,7 +11,7 @@ import { loadConfig, type ServiceConfig } from "./config.js"
 import { isTokenAuthorized } from "./auth.js"
 import { RateLimiter, InFlight } from "./ratelimit.js"
 import { loadProjects, resolveProject, type ProjectEntry } from "./projects.js"
-import { listFiles, readFileContent, DEFAULT_MAX_FILES, HARD_MAX_FILES } from "./files.js"
+import { listFiles, readFileContent, fileMetadata, DEFAULT_MAX_FILES, HARD_MAX_FILES } from "./files.js"
 import { parseReviewQuery, loadReviewItems, patchReviewItem, resolveReviewItems } from "./reviews.js"
 import { searchProjectHybrid } from "./search.js"
 import { buildGraph, selectGraphPage } from "./graph.js"
@@ -331,6 +331,9 @@ async function route(method: string, path: string, query: string, req: IncomingM
   if (method === "GET" && parts.length === 4 && parts[0] === "projects" && parts[2] === "files" && parts[3] === "content") {
     return handleFileContent(config, parts[1], query, res, origin)
   }
+  if (method === "GET" && parts.length === 4 && parts[0] === "projects" && parts[2] === "files" && parts[3] === "metadata") {
+    return handleFileMetadata(config, parts[1], query, res, origin)
+  }
   if (method === "GET" && parts.length === 3 && parts[0] === "projects" && parts[2] === "reviews") {
     return handleReviews(config, parts[1], query, res, origin)
   }
@@ -387,6 +390,22 @@ function handleFiles(config: ServiceConfig, projectId: string, query: string, re
     const msg = (e as { message?: string })?.message ?? String(e)
     const status = msg.includes("exceeds") ? 413 : 500
     sendError(res, status, msg, origin)
+  }
+}
+
+function handleFileMetadata(config: ServiceConfig, projectId: string, query: string, res: ServerResponse, origin: string | undefined): void {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const params = parseQuery(query)
+  const rel = params.get("path")
+  if (!rel) return sendError(res, 400, "Missing path query parameter", origin)
+  const op = params.get("op") ?? "exists"
+  try {
+    const result = fileMetadata(project.path, rel, op)
+    sendJson(res, 200, { ok: true, projectId: project.id, path: rel, ...result }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
   }
 }
 

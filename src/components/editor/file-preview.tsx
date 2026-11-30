@@ -23,7 +23,7 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist"
-import { getFileSize, readFileAsBase64 } from "@/commands/fs"
+import { platform } from "@/lib/platform"
 import {
   getFileCategory,
   getCodeLanguage,
@@ -121,22 +121,21 @@ function PdfPreview({ filePath, content }: { filePath: string; content: string }
 
     void (async () => {
       try {
-        // PDF.js receives bytes over Tauri IPC because WebView-native PDF
-        // plugins and custom asset URLs are not portable across WebView2 and
-        // WebKitGTK. Base64 temporarily expands memory, so very large files
-        // must stay on the streaming system-reader path instead.
-        const fileSize = await getFileSize(filePath)
-        if (fileSize > MAX_INLINE_PDF_BYTES) throw new Error(t("preview.pdfTooLarge"))
-        const [{ getDocument, GlobalWorkerOptions }, workerModule, file] = await Promise.all([
+        // PDF.js receives bytes over the platform fs channel (Tauri IPC on
+        // desktop, the service API on the web build) because WebView-native
+        // PDF plugins and custom asset URLs are not portable across WebView2
+        // and WebKitGTK. Base64 temporarily expands memory, so very large
+        // files must stay on the streaming system-reader path instead.
+        const [{ getDocument, GlobalWorkerOptions }, workerModule, bytes] = await Promise.all([
           // The legacy build includes the URL/Promise/AbortSignal polyfills
           // required by older WebKitGTK runtimes still shipped by supported
           // Linux distributions. Windows WebView2 also uses this same path.
           import("pdfjs-dist/legacy/build/pdf.mjs"),
           import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
-          readFileAsBase64(filePath),
+          readPdfBytes(filePath, t("preview.pdfTooLarge")),
         ])
         GlobalWorkerOptions.workerSrc = workerModule.default
-        loadingTask = getDocument({ data: decodeBase64(file.base64) })
+        loadingTask = getDocument({ data: bytes })
         loadedDocument = await loadingTask.promise
         if (disposed) {
           await loadedDocument.destroy()
@@ -202,7 +201,9 @@ function PdfPreview({ filePath, content }: { filePath: string; content: string }
       <span className="min-w-0 flex-1 truncate" title={filePath}>{filePath}</span>
       <button type="button" className="rounded border px-2 py-1 hover:bg-muted" onClick={() => setShowText((value) => !value)}>{showText ? t("preview.pdfDocument") : t("preview.pdfText")}</button>
       {!showText && <><button type="button" className="rounded p-1 hover:bg-muted" onClick={() => setZoom((value) => Math.max(50, value - 25))}><Minus className="h-3.5 w-3.5" /></button><span className="w-10 text-center">{zoom}%</span><button type="button" className="rounded p-1 hover:bg-muted" onClick={() => setZoom((value) => Math.min(300, value + 25))}><Plus className="h-3.5 w-3.5" /></button><label className="ml-1 flex items-center gap-1">{t("preview.pdfPage")}<input value={page} min={1} max={pageCount || undefined} type="number" onChange={(event) => setPage(clampPdfPage(Number(event.target.value) || 1, pageCount))} className="w-14 rounded border bg-background px-1 py-0.5" /></label><span>/ {pageCount || "–"}</span></>}
-      <button type="button" onClick={() => void openPath(filePath)} className="rounded p-1 hover:bg-muted" title={t("preview.openWithSystem")} aria-label={t("preview.openWithSystem")}><ExternalLink className="h-3.5 w-3.5" /></button>
+      {platform.kind !== "web" && (
+        <button type="button" onClick={() => void openPath(filePath)} className="rounded p-1 hover:bg-muted" title={t("preview.openWithSystem")} aria-label={t("preview.openWithSystem")}><ExternalLink className="h-3.5 w-3.5" /></button>
+      )}
     </div>
     <div className="min-h-0 flex-1 overflow-hidden rounded-md border bg-white">
       {showText ? <TextPreview filePath={filePath} content={content} label="PDF text" /> : loading ? (
@@ -222,6 +223,18 @@ function PdfPreview({ filePath, content }: { filePath: string; content: string }
 }
 
 const MAX_INLINE_PDF_BYTES = 128 * 1024 * 1024
+
+/**
+ * Read a PDF file's bytes through the active platform (Tauri IPC on desktop,
+ * the service API on the web build). Throws when the file exceeds the inline
+ * limit or the platform read fails — the caller surfaces the message.
+ */
+export async function readPdfBytes(filePath: string, tooLargeMessage: string): Promise<Uint8Array> {
+  const fileSize = await platform.fs.getFileSize(filePath)
+  if (fileSize > MAX_INLINE_PDF_BYTES) throw new Error(tooLargeMessage)
+  const file = await platform.fs.readFileAsBase64(filePath)
+  return decodeBase64(file.base64)
+}
 
 export function decodeBase64(value: string): Uint8Array {
   const binary = atob(value)

@@ -1,5 +1,6 @@
 // File listing / content / metadata (ADR-003 §2.2).
-import { readdirSync, statSync, readFileSync, symlinkSync, realpathSync, lstatSync } from "node:fs"
+import { readdirSync, statSync, readFileSync, symlinkSync, realpathSync, lstatSync, openSync, readSync, closeSync } from "node:fs"
+import { createHash } from "node:crypto"
 import { join, relative, resolve, basename, extname } from "node:path"
 
 export const MAX_FILE_CONTENT_BYTES = 2 * 1024 * 1024
@@ -152,4 +153,123 @@ export function readFileContent(projectPath: string, rel: string): { path: strin
     throw { status: 415, message: "File is not valid UTF-8 text" }
   }
   return { path: normalizeRel(rel), content }
+}
+
+// ── Metadata (ADR-003 §2.2 `/files/metadata`, op=…) ─────────────────────────
+
+/** Cap for the base64 op — matches the client's inline PDF limit (128 MiB). */
+export const MAX_FILE_BASE64_BYTES = 128 * 1024 * 1024
+
+function isAbsolutePath(path: string): boolean {
+  return /^[a-zA-Z]:[\\/]/.test(path) || path.startsWith("/") || path.startsWith("\\")
+}
+
+/**
+ * Resolve a client-supplied path (absolute or project-relative) to an
+ * absolute filesystem path, enforcing containment inside the project root.
+ * Throws `{ status: 400 | 404, message }` on escape / missing file.
+ */
+export function resolveFilePath(projectPath: string, path: string): string {
+  if (!path || !path.trim()) throw { status: 400, message: "Missing path" }
+  const root = resolve(projectPath)
+  const rootReal = realpathSync(root)
+  const abs = isAbsolutePath(path) ? resolve(path) : resolve(root, normalizeRel(path))
+  let resolved: string
+  try {
+    resolved = realpathSync(abs)
+  } catch (e: unknown) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+      // File doesn't exist yet — check parent containment instead.
+      const parent = resolve(abs, "..")
+      let parentReal: string
+      try {
+        parentReal = realpathSync(parent)
+      } catch (e2: unknown) {
+        if ((e2 as NodeJS.ErrnoException).code === "ENOENT") return abs
+        throw e2
+      }
+      if (!parentReal.startsWith(rootReal)) {
+        throw { status: 400, message: "path must stay inside the project root" }
+      }
+      return abs
+    }
+    throw e
+  }
+  if (!resolved.startsWith(rootReal)) {
+    throw { status: 400, message: "path must stay inside the project root" }
+  }
+  return resolved
+}
+
+function mimeTypeFor(path: string): string {
+  const ext = extname(path).toLowerCase().replace(/^\./, "")
+  switch (ext) {
+    case "png": return "image/png"
+    case "jpg": case "jpeg": return "image/jpeg"
+    case "gif": return "image/gif"
+    case "webp": return "image/webp"
+    case "bmp": return "image/bmp"
+    case "tiff": case "tif": return "image/tiff"
+    case "svg": return "image/svg+xml"
+    case "pdf": return "application/pdf"
+    default: return "application/octet-stream"
+  }
+}
+
+function md5OfFile(path: string): string {
+  // Matches the Rust `get_file_md5` implementation (md5 hex of file bytes).
+  const hash = createHash("md5")
+  const fd = openSync(path, "r")
+  try {
+    const buffer = Buffer.alloc(64 * 1024)
+    for (;;) {
+      const read = readSync(fd, buffer, 0, buffer.length, null)
+      if (read === 0) break
+      hash.update(buffer.subarray(0, read))
+    }
+  } finally {
+    closeSync(fd)
+  }
+  return hash.digest("hex")
+}
+
+export interface FileMetadataResult {
+  [key: string]: unknown
+}
+
+/**
+ * Batch metadata op (ADR-003 §2.2): exists / size / mtime / md5 / base64.
+ * `exists` never throws for a missing file — it reports `{ exists: false }`.
+ */
+export function fileMetadata(projectPath: string, path: string, op: string): FileMetadataResult {
+  const abs = resolveFilePath(projectPath, path)
+  let meta
+  try {
+    meta = statSync(abs)
+  } catch (e: unknown) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+      if (op === "exists") return { exists: false }
+      throw { status: 404, message: "File not found" }
+    }
+    throw e
+  }
+  switch (op) {
+    case "exists":
+      return { exists: true }
+    case "size":
+      return { size: meta.size }
+    case "mtime":
+      return { mtime: Math.floor(meta.mtimeMs) }
+    case "md5":
+      return { md5: md5OfFile(abs) }
+    case "base64": {
+      if (meta.size > MAX_FILE_BASE64_BYTES) {
+        throw { status: 413, message: "File is too large to return via API" }
+      }
+      const bytes = readFileSync(abs)
+      return { base64: bytes.toString("base64"), mimeType: mimeTypeFor(abs) }
+    }
+    default:
+      throw { status: 400, message: `Unknown metadata op: ${op}` }
+  }
 }

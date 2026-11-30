@@ -167,3 +167,73 @@ test("reviews endpoint returns empty list", async () => {
   assert.equal(body.ok, true)
   assert.equal(body.count, 0)
 })
+
+test("files/metadata: size, mtime, exists, md5, base64", async () => {
+  const { createHash } = await import("node:crypto")
+  const { readFileSync } = await import("node:fs")
+  const pdfPath = join(project.root, "wiki", "alpha.md")
+  const expectedMd5 = createHash("md5").update(readFileSync(pdfPath)).digest("hex")
+
+  // size (absolute path)
+  let res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=size&path=${encodeURIComponent(pdfPath)}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  let body = await res.json() as any
+  assert.equal(body.ok, true)
+  assert.equal(body.size, readFileSync(pdfPath).length)
+
+  // size (project-relative path)
+  res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=size&path=${encodeURIComponent("wiki/alpha.md")}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  body = await res.json() as any
+  assert.equal(body.size, readFileSync(pdfPath).length)
+
+  // mtime
+  res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=mtime&path=${encodeURIComponent(pdfPath)}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  body = await res.json() as any
+  assert.equal(typeof body.mtime, "number")
+  assert.ok(body.mtime > 0)
+
+  // exists (true + false)
+  res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=exists&path=${encodeURIComponent(pdfPath)}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  body = await res.json() as any
+  assert.equal(body.exists, true)
+  res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=exists&path=${encodeURIComponent(join(project.root, "wiki", "nope.md"))}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  body = await res.json() as any
+  assert.equal(body.exists, false)
+
+  // md5
+  res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=md5&path=${encodeURIComponent(pdfPath)}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  body = await res.json() as any
+  assert.equal(body.md5, expectedMd5)
+
+  // base64 (text file — mime type falls back to octet-stream)
+  res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=base64&path=${encodeURIComponent(pdfPath)}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  body = await res.json() as any
+  assert.equal(Buffer.from(body.base64, "base64").toString("utf8"), "# Alpha\nThe quick brown fox.")
+  assert.equal(body.mimeType, "application/octet-stream")
+})
+
+test("files/metadata: pdf mime type + missing file 404 + escape 400", async () => {
+  const pdfPath = join(project.root, "wiki", "doc.pdf")
+  writeFileSync(pdfPath, Buffer.from([0x25, 0x50, 0x44, 0x46, 0x00, 0x01, 0x02, 0x03]))
+
+  const res = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=base64&path=${encodeURIComponent(pdfPath)}`, { headers: authHeaders() })
+  assert.equal(res.status, 200)
+  const body = await res.json() as any
+  assert.equal(body.mimeType, "application/pdf")
+  assert.equal(Buffer.from(body.base64, "base64").subarray(0, 4).toString("latin1"), "%PDF")
+
+  const missing = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=size&path=${encodeURIComponent(join(project.root, "wiki", "missing.pdf"))}`, { headers: authHeaders() })
+  assert.equal(missing.status, 404)
+
+  const escaped = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=size&path=${encodeURIComponent("../outside.pdf")}`, { headers: authHeaders() })
+  assert.equal(escaped.status, 400)
+
+  const badOp = await fetch(`${baseUrl}/api/v1/projects/current/files/metadata?op=bogus&path=${encodeURIComponent(pdfPath)}`, { headers: authHeaders() })
+  assert.equal(badOp.status, 400)
+})
