@@ -6,7 +6,7 @@ import type {
 import { readFile } from "@/commands/fs"
 import { normalizePath, isAbsolutePath } from "@/lib/utils/path-utils"
 import type { MessageReference } from "@/stores/chat-store"
-import type { ChatSendOptions } from "@/components/chat/input/input-types"
+import type { ChatSendOptions } from "@/components/chat/input/skill-input-helpers"
 
 export interface BackendAgentReference {
   title: string

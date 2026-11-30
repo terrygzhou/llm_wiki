@@ -27,7 +27,7 @@ import { conversationMessages } from "./history"
 import { recordLastQueryPages } from "./hooks"
 import { isAbortLikeError } from "../chat-path-utils"
 import { getFileName } from "@/lib/utils/path-utils"
-import type { ChatSendOptions } from "../input/input-types"
+import type { ChatSendOptions } from "../input/skill-input-helpers"
 import { summarizeAgentFileChange } from "@/lib/utils/agent-file-activity"
 import type { ChatReferencePreview } from "@/components/chat/message/types"
 
