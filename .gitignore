@@ -16,10 +16,12 @@ src-tauri/gen/
 .env
 .env.local
 .env.*.local
-# Internal docs (not shipped)
+# Internal docs (not shipped) — except docs/adr/ and docs/design/,
+# which are committed spec deliverables (EYWA-49 / EYWA-53).
 docs/*
-# Architecture decision records — spec deliverables, must ship (EYWA-49)
 !docs/adr/
+!docs/design/
+!docs/design/**
 AGENTS.md
 # Benchmark and test data (local only)
 tests/

@@ -1091,7 +1091,7 @@ export function GraphView() {
             >
               <Lightbulb className="h-3 w-3" />
               {t("graph.insights")}
-              <span className="rounded bg-muted px-1 text-[10px]">
+              <span className="rounded bg-muted px-1 text-caption">
                 {surprisingConns.filter((c) => !dismissedInsights.has(c.key)).length + visibleKnowledgeGaps.length}
               </span>
             </Button>
@@ -1186,7 +1186,7 @@ export function GraphView() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-[10px]"
+                  className="h-6 px-1.5 text-caption"
                   onClick={resetFilters}
                 >
                   {t("graph.reset")}
@@ -1290,7 +1290,7 @@ export function GraphView() {
                       className="w-full"
                     />
                   </label>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     {t("graph.displayTuningHint")}
                   </p>
                 </div>
@@ -1393,7 +1393,7 @@ export function GraphView() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 text-[10px] px-1"
+                    className="h-6 text-caption px-1"
                     onClick={() => setFilters((prev) => ({ ...prev, hiddenTypes: new Set() }))}
                     title={t("graph.showAllTypes")}
                   >
@@ -1449,7 +1449,7 @@ export function GraphView() {
                               {label}
                             </span>
                             <span className="text-muted-foreground/60 ml-auto">{typeCounts[type]}</span>
-                            {isHidden && <span className="text-muted-foreground/60 text-[10px]">{t("graph.hidden")}</span>}
+                            {isHidden && <span className="text-muted-foreground/60 text-caption">{t("graph.hidden")}</span>}
                           </div>
                         )
                       })}

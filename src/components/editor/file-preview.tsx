@@ -276,7 +276,7 @@ function HtmlPreview({
     <div className="flex h-full flex-col p-4" data-preview-kind="html">
       <div className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
         <span className="min-w-0 flex-1 truncate" title={filePath}>{filePath}</span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase">HTML</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-caption uppercase">HTML</span>
         <button
           type="button"
           onClick={() => setShowSource((current) => !current)}
@@ -335,7 +335,7 @@ function StandaloneMermaidPreview({ filePath, content }: { filePath: string; con
     <div className="flex h-full min-h-0 flex-col overflow-auto p-6" data-preview-kind="mermaid">
       <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
         <span className="min-w-0 flex-1 truncate" title={filePath}>{filePath}</span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase">Mermaid</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-caption uppercase">Mermaid</span>
       </div>
       <MermaidDiagram code={content} />
     </div>
@@ -434,7 +434,7 @@ function CodePreview({ filePath, content }: { filePath: string; content: string 
     <div className="h-full overflow-auto p-6">
       <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
         <span>{filePath}</span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase">{lang}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-caption uppercase">{lang}</span>
       </div>
       <pre className="whitespace-pre-wrap rounded-lg bg-muted/30 p-4 font-mono text-sm">
         {content}
@@ -524,7 +524,7 @@ function TextPreview({ filePath, content, label }: { filePath: string; content: 
     <div ref={scrollRootRef} className="h-full overflow-auto p-6">
       <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
         <span>{filePath}</span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase">{label}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-caption uppercase">{label}</span>
       </div>
       {frontmatter && <FrontmatterPanel data={frontmatter} />}
       <div

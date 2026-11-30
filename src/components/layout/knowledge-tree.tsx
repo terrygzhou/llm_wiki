@@ -435,7 +435,7 @@ function DeleteButton({
       <Button
         variant="destructive"
         size="sm"
-        className={`h-6 shrink-0 px-1.5 text-[10px] font-semibold animate-pulse ${className}`}
+        className={`h-6 shrink-0 px-1.5 text-caption font-semibold animate-pulse ${className}`}
         onClick={(e) => {
           e.stopPropagation()
           onClick()

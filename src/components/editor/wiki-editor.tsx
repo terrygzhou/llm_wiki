@@ -421,7 +421,7 @@ export function WikiEditor({ content, onSave, filePath }: WikiEditorProps) {
                 {turn.references.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
                     {turn.references.map((reference, referenceIndex) => (
-                      <button key={reference.path} type="button" onClick={() => void openCitation(reference)} title={reference.path} className="max-w-full truncate rounded border border-border px-1.5 py-1 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground">[{referenceIndex + 1}] {reference.title}</button>
+                      <button key={reference.path} type="button" onClick={() => void openCitation(reference)} title={reference.path} className="max-w-full truncate rounded border border-border px-1.5 py-1 text-caption text-muted-foreground hover:bg-accent hover:text-foreground">[{referenceIndex + 1}] {reference.title}</button>
                     ))}
                   </div>
                 )}
@@ -440,7 +440,7 @@ export function WikiEditor({ content, onSave, filePath }: WikiEditorProps) {
               <div className="space-y-3">
                 {selectionResult.intent === "edit" && (
                   <div className="rounded-md border border-border bg-muted/20 p-2">
-                    <div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">{t("editor.selection.wordDiff")}</div>
+                    <div className="mb-1 text-caption font-semibold uppercase text-muted-foreground">{t("editor.selection.wordDiff")}</div>
                     <div className="whitespace-pre-wrap break-words font-mono text-xs leading-5">
                       {buildWordDiff(selectionRequest.selectedText, normalizeSelectionReplacement(selectionResult.content)).map((part, index) => (
                         <span key={`${index}:${part.type}`} className={part.type === "delete" ? "bg-destructive/10 text-destructive line-through" : part.type === "insert" ? "bg-primary/10 text-primary" : "text-foreground/80"}>{part.value}</span>
@@ -449,7 +449,7 @@ export function WikiEditor({ content, onSave, filePath }: WikiEditorProps) {
                   </div>
                 )}
                 <div className={selectionResult.intent === "edit" ? "rounded-md border border-border bg-muted/20 p-2" : "min-w-0 text-sm text-foreground"}>
-                  {selectionResult.intent === "edit" && <div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">+ {t("chat.selectionEdit.replacement")}</div>}
+                  {selectionResult.intent === "edit" && <div className="mb-1 text-caption font-semibold uppercase text-muted-foreground">+ {t("chat.selectionEdit.replacement")}</div>}
                   {selectionResult.intent === "edit" ? (
                     selectionRunning ? <div className="whitespace-pre-wrap break-words">{selectionResult.content || t("editor.selection.generating")}</div> : (
                       <textarea value={selectionResult.content} onChange={(event) => setSelectionResult({ intent: "edit", content: event.target.value })} rows={8} className="w-full resize-y bg-transparent font-mono text-xs leading-5 outline-none" />

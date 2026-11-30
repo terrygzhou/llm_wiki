@@ -624,7 +624,7 @@ export function ChatInput({
         </div>
         {showSlashSkills && (
           <div className="absolute bottom-[4.75rem] left-4 right-4 z-30 max-w-xl rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-lg">
-            <div className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">
+            <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
               {t("chat.slashSkillHint")}
             </div>
             <div className="max-h-64 overflow-y-auto">
@@ -650,7 +650,7 @@ export function ChatInput({
                         {skill.description || skillSourceLabel(skill.source)}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[10px] uppercase text-muted-foreground">
+                    <span className="shrink-0 text-caption uppercase text-muted-foreground">
                       {skillSourceLabel(skill.source)}
                     </span>
                   </button>
@@ -661,7 +661,7 @@ export function ChatInput({
         )}
         {showContextFiles && (
           <div className="absolute bottom-[4.75rem] left-4 right-4 z-30 max-w-xl rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-lg">
-            <div className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">
+            <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
               {t("chat.contextFileHint")}
             </div>
             <div className="max-h-64 overflow-y-auto">
@@ -763,7 +763,7 @@ export function ChatInput({
                 <Sparkles className="h-3.5 w-3.5" />
                 {t("chat.skills")}
                 {selectedSkills.length > 0 && (
-                  <span className="ml-0.5 rounded bg-emerald-500/15 px-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="ml-0.5 rounded bg-emerald-500/15 px-1 text-caption font-semibold text-emerald-600 dark:text-emerald-400">
                     {selectedSkills.length}
                   </span>
                 )}
@@ -801,7 +801,7 @@ export function ChatInput({
                               {skill.description || skillSourceLabel(skill.source)}
                             </span>
                           </span>
-                          <span className="shrink-0 text-[10px] uppercase text-muted-foreground">
+                          <span className="shrink-0 text-caption uppercase text-muted-foreground">
                             {skillSourceLabel(skill.source)}
                           </span>
                         </button>

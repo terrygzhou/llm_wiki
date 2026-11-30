@@ -159,7 +159,7 @@ function ExternalReferencePreview({
     <div className="flex h-full flex-col overflow-auto p-6">
       <div className="mb-4 space-y-2">
         <div className="flex items-center gap-2">
-          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+          <span className="rounded bg-muted px-1.5 py-0.5 text-caption font-medium uppercase text-muted-foreground">
             {source}
           </span>
           <h3 className="truncate text-sm font-medium" title={title}>{title}</h3>

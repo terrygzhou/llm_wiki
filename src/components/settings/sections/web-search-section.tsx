@@ -211,12 +211,12 @@ export function WebSearchSection() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {savedId === "anytxt" && (
-              <span className="text-[10px] text-emerald-600">
+              <span className="text-caption text-emerald-600">
                 {t("settings.sections.webSearch.savedBadge")}
               </span>
             )}
             {anyTxtConfig.enabled && (
-              <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-caption font-medium text-primary">
                 {t("settings.sections.webSearch.activeBadge")}
               </span>
             )}
@@ -324,17 +324,17 @@ export function WebSearchSection() {
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium">{provider.label}</span>
                     {hasConfig && !isActive && (
-                      <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
                         {t("settings.sections.webSearch.configuredBadge")}
                       </span>
                     )}
                     {isActive && (
-                      <span className="shrink-0 rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                      <span className="shrink-0 rounded-full bg-primary/20 px-1.5 py-0.5 text-caption font-medium text-primary">
                         {t("settings.sections.webSearch.activeBadge")}
                       </span>
                     )}
                     {savedId === provider.id && (
-                      <span className="shrink-0 text-[10px] text-emerald-600">
+                      <span className="shrink-0 text-caption text-emerald-600">
                         {t("settings.sections.webSearch.savedBadge")}
                       </span>
                     )}
