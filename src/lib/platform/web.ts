@@ -678,8 +678,9 @@ export class WebPlatform implements WebPlatformInterface {
       )
     },
     getSession: async (projectId) => {
-      const env = await this.request("GET", this.projectUrl(projectId, "/chat"))
-      return env
+      const env = await this.request("GET", this.projectUrl(projectId, "/chat/sessions"))
+      const sessions = (env.sessions as unknown[]) ?? []
+      return sessions[0] ?? null
     },
     listSessions: async (projectId) => {
       const env = await this.request("GET", this.projectUrl(projectId, "/chat/sessions"))
@@ -721,15 +722,19 @@ export class WebPlatform implements WebPlatformInterface {
   readonly status: StatusCapability = {
     clipServerStatus: async () => {
       const env = await this.request("GET", "/status")
-      return (env.clip as string) ?? ""
+      const status = (env.status as Record<string, unknown> | undefined) ?? {}
+      return (status.clip as string) ?? ""
     },
     apiServerStatus: async () => {
       const env = await this.request("GET", "/status")
-      return (env.api as string) ?? ""
+      const status = (env.status as Record<string, unknown> | undefined) ?? {}
+      const api = (status.api as Record<string, unknown> | undefined) ?? {}
+      return api.enabled === false ? "disabled" : "running"
     },
     apiServerReloadConfig: async () => {
       const env = await this.request("POST", "/config/reload", {})
-      return (env.result as string) ?? ""
+      const result = (env.result as Record<string, unknown> | undefined) ?? {}
+      return result.reloaded === true ? "reloaded" : ""
     },
   }
 

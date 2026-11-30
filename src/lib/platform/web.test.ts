@@ -128,9 +128,9 @@ describe("WebPlatform", () => {
     })
 
     it("maps G13 apiServerStatus to the status route", async () => {
-      const { fn, calls } = fetchStub([jsonResponse({ ok: true, api: "degraded" })])
+      const { fn, calls } = fetchStub([jsonResponse({ ok: true, status: { api: { enabled: true } } })])
       const platform = new WebPlatform({ fetch: fn })
-      await expect(platform.status.apiServerStatus()).resolves.toBe("degraded")
+      await expect(platform.status.apiServerStatus()).resolves.toBe("running")
       expect(calls[0].url).toContain("/api/v1/status")
     })
   })
