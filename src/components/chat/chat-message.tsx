@@ -201,7 +201,7 @@ function ChatMessageImpl({
               <button
                 type="button"
                 onClick={onRegenerate}
-                className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
                 title={t("chat.regenerateResponse")}
               >
                 <RefreshCw className="h-3 w-3" /> {t("chat.regenerate")}
@@ -231,7 +231,7 @@ function AgentTurnActivity({
       <div className="flex items-center justify-between border-b border-border/50 px-2.5 py-1.5">
         <span className="text-xs font-medium">{t("chat.agentChanges.taskTitle")}</span>
         {changes.length > 0 && (
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {t("chat.agentChanges.fileCount", { count: new Set(changes.map((change) => change.path)).size })}
           </span>
         )}
@@ -285,12 +285,12 @@ function SavedAgentActivity({
         <button
           type="button"
           onClick={() => onApproveShellCommand?.(shellCommand)}
-          className="flex w-full max-w-full items-start gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-left text-[11px] text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+          className="flex w-full max-w-full items-start gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-left text-xs text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
           title={shellCommand}
         >
           <Terminal className="h-3 w-3 shrink-0" />
           <span className="shrink-0">{t("chat.approveCommand")}</span>
-          <code className="whitespace-pre-wrap break-all font-mono text-[10px] text-foreground dark:text-foreground">
+          <code className="whitespace-pre-wrap break-all font-mono text-caption text-foreground dark:text-foreground">
             {shellCommand}
           </code>
         </button>
@@ -392,7 +392,7 @@ function UserInputFieldControl({
       <div>
         <label className="text-xs font-medium text-foreground">{field.label}</label>
         {field.description && (
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{field.description}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{field.description}</p>
         )}
       </div>
       {field.type === "single" && (
@@ -412,13 +412,13 @@ function UserInputFieldControl({
               <span className="flex items-center justify-between gap-2">
                 <span className="font-medium">{option.label}</span>
                 {option.recommended && (
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-caption text-primary">
                     {t("chat.userInputRecommended")}
                   </span>
                 )}
               </span>
               {option.description && (
-                <span className="mt-0.5 block text-[11px] opacity-80">{option.description}</span>
+                <span className="mt-0.5 block text-xs opacity-80">{option.description}</span>
               )}
             </button>
           ))}
@@ -450,7 +450,7 @@ function UserInputFieldControl({
                 <span>
                   <span className="font-medium text-foreground">{option.label}</span>
                   {option.description && (
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{option.description}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>
                   )}
                 </span>
               </label>
@@ -535,7 +535,7 @@ function CopyButton({ content }: { content: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+      className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
       title={t("chat.copyToClipboard")}
     >
       {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -638,7 +638,7 @@ function SaveToWikiButton({ content, visible }: { content: string; visible: bool
       type="button"
       onClick={handleSave}
       disabled={saving}
-      className="self-start inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+      className="self-start inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
       title={t("chat.saveToWiki")}
     >
       <BookmarkPlus className="h-3 w-3" />
@@ -1071,7 +1071,7 @@ function CitedReferencesPanel({
                   className="flex w-full items-start gap-1.5 rounded text-left"
                   title={page.path}
                 >
-                  <span className="mt-1 text-[10px] text-primary/60 w-4 shrink-0 text-right">[{i + 1}]</span>
+                  <span className="mt-1 text-caption text-primary/60 w-4 shrink-0 text-right">[{i + 1}]</span>
                   <button
                     type="button"
                     onClick={() => openCitedPage(page)}
@@ -1094,11 +1094,11 @@ function CitedReferencesPanel({
                     )}
                     <span className="min-w-0 flex-1 text-foreground/90">
                       <span className="block truncate">{page.title}</span>
-                      <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/75">
+                      <span className="mt-0.5 block truncate text-caption text-muted-foreground/75">
                         {referenceLocator(page)}
                       </span>
                     </span>
-                    <span className="shrink-0 rounded border border-primary/20 bg-background/80 px-1 py-0 text-[10px] text-primary">
+                    <span className="shrink-0 rounded border border-primary/20 bg-background/80 px-1 py-0 text-caption text-primary">
                       {t("chat.generatedOutput")}
                     </span>
                   </button>
@@ -1109,7 +1109,7 @@ function CitedReferencesPanel({
               <button
                 type="button"
                 onClick={() => setOutputsExpanded(true)}
-                className="w-full text-center text-[10px] text-primary/70 hover:text-primary pt-0.5"
+                className="w-full text-center text-caption text-primary/70 hover:text-primary pt-0.5"
               >
                 +{generatedOutputs.length - MAX_COLLAPSED} more...
               </button>
@@ -1137,7 +1137,7 @@ function CitedReferencesPanel({
               <button
                 type="button"
                 onClick={() => onOpenContextDetails(contextReferences)}
-                className="ml-2 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] hover:bg-accent hover:text-foreground"
+                className="ml-2 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-caption hover:bg-accent hover:text-foreground"
                 title={t("chat.contextDetails")}
               >
                 <ListTree className="h-3 w-3" />
@@ -1164,7 +1164,7 @@ function CitedReferencesPanel({
               className="flex w-full items-center gap-1.5 rounded text-left"
               title={page.kind === "external" ? `${referenceSourceLabel(page)}: ${referenceLocator(page)}` : page.path}
             >
-              <span className="text-[10px] text-muted-foreground/60 w-4 shrink-0 text-right">[{i + 1}]</span>
+              <span className="text-caption text-muted-foreground/60 w-4 shrink-0 text-right">[{i + 1}]</span>
               {/*
                * Image badge — clickable, separately from the page
                * row. Click → resolve the FIRST image's raw source
@@ -1182,7 +1182,7 @@ function CitedReferencesPanel({
                 <button
                   type="button"
                   onClick={() => handleJumpToImageSource(info.firstUrl!, page.path)}
-                  className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[10px] text-blue-600 hover:bg-blue-100/40 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors"
+                  className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-caption text-blue-600 hover:bg-blue-100/40 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors"
                   title={`Open original document at first image (${info.count} image${info.count === 1 ? "" : "s"} on this page)`}
                 >
                   <ImageIcon className="h-3 w-3" />
@@ -1198,18 +1198,18 @@ function CitedReferencesPanel({
                 <span className="min-w-0 flex-1 text-foreground/80">
                   <span className="block truncate">{page.title}</span>
                   {page.kind === "external" && (
-                    <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/75">
+                    <span className="mt-0.5 block truncate text-caption text-muted-foreground/75">
                       {referenceLocator(page)}
                     </span>
                   )}
                   {isAnyTxtReference(page) && referenceSnippet(page) && (
-                    <span className="mt-0.5 line-clamp-2 whitespace-normal text-[10px] leading-4 text-muted-foreground">
+                    <span className="mt-0.5 line-clamp-2 whitespace-normal text-caption leading-4 text-muted-foreground">
                       {referenceSnippet(page)}
                     </span>
                   )}
                 </span>
                 {page.kind === "external" && (
-                  <span className="shrink-0 rounded border border-border/60 bg-background/80 px-1 py-0 text-[10px] text-muted-foreground">
+                  <span className="shrink-0 rounded border border-border/60 bg-background/80 px-1 py-0 text-caption text-muted-foreground">
                     {referenceSourceLabel(page)}
                   </span>
                 )}
@@ -1221,7 +1221,7 @@ function CitedReferencesPanel({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="w-full text-center text-[10px] text-muted-foreground hover:text-primary pt-0.5"
+            className="w-full text-center text-caption text-muted-foreground hover:text-primary pt-0.5"
           >
             +{citedPages.length - MAX_COLLAPSED} more...
           </button>
@@ -1377,7 +1377,7 @@ function AgentActivity({ events, compact = false }: { events: ChatAgentEvent[]; 
               ) : null}
             </span>
             {event.timestamp && (
-              <time className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+              <time className="ml-auto shrink-0 text-caption tabular-nums text-muted-foreground/70">
                 {new Date(event.timestamp).toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -1551,7 +1551,7 @@ function StreamingThinkingBlock({ content }: { content: string }) {
       <div className="flex items-center gap-1.5 mb-1.5">
         <span className="text-sm animate-pulse">💭</span>
         <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{t("chat.thinking")}</span>
-        <span className="text-[10px] text-amber-600/50 dark:text-amber-500/40">{t("chat.lineCount", { count: lines.length })}</span>
+        <span className="text-caption text-amber-600/50 dark:text-amber-500/40">{t("chat.lineCount", { count: lines.length })}</span>
       </div>
       <div className="h-[5lh] overflow-hidden text-xs text-amber-800/70 dark:text-amber-300/60 font-mono leading-relaxed">
         {visibleLines.map((line, i) => (

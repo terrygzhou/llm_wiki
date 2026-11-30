@@ -124,10 +124,10 @@ export function MermaidDiagram({ code }: MermaidDiagramProps) {
             <p className="font-medium">{t("mermaid.renderFailed")}</p>
             <p className="mt-0.5 line-clamp-2 text-destructive/80">{summary}</p>
             <details className="mt-1">
-              <summary className="cursor-pointer select-none text-[11px] text-destructive/70 hover:text-destructive">
+              <summary className="cursor-pointer select-none text-xs text-destructive/70 hover:text-destructive">
                 {t("mermaid.showDetails")}
               </summary>
-              <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background/70 p-2 text-[11px] text-muted-foreground">
+              <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background/70 p-2 text-xs text-muted-foreground">
                 {error}
               </pre>
             </details>

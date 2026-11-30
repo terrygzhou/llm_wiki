@@ -254,7 +254,7 @@ function ConversationSidebar({
                     </button>
                   )}
                 </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <div className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                   <span>{formatDate(conv.updatedAt)}</span>
                   {msgCount > 0 && (
                     <>
@@ -1566,7 +1566,7 @@ function GeneratedOutputsPanel({
         <FolderOpen className="h-4 w-4 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-medium">{t("chat.generatedOutputs")}</div>
-          <div className="mt-0.5 text-[10px] text-muted-foreground">
+          <div className="mt-0.5 text-caption text-muted-foreground">
             {t("chat.generatedOutputCount", { count: outputs.length })}
           </div>
         </div>
@@ -1622,7 +1622,7 @@ function GeneratedOutputsPanel({
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-foreground">{title}</span>
-                  <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{output.path}</span>
+                  <span className="mt-0.5 block truncate text-caption text-muted-foreground">{output.path}</span>
                 </span>
                 <Maximize2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
               </button>
@@ -1657,7 +1657,7 @@ function GeneratedOutputPreviewDialog({
           <Maximize2 className="h-4 w-4 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium" title={displayTitle}>{displayTitle}</div>
-            <div className="mt-0.5 truncate text-[11px] text-muted-foreground" title={preview.path}>{preview.path}</div>
+            <div className="mt-0.5 truncate text-xs text-muted-foreground" title={preview.path}>{preview.path}</div>
           </div>
           <button
             type="button"
@@ -1741,7 +1741,7 @@ function ChatReferencePreviewPanel({
           <div className="truncate text-xs font-medium" title={displayTitle}>
             {displayTitle}
           </div>
-          <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={preview.path}>
+          <div className="mt-0.5 truncate text-caption text-muted-foreground" title={preview.path}>
             {preview.source ?? t("chat.referencePreview")} · {preview.path}
           </div>
         </div>
@@ -1904,13 +1904,13 @@ function ContextDetailsPanel({
         <ListTree className="h-4 w-4 text-primary" />
         <div className="min-w-0 flex-1">
           <div className="text-xs font-medium">{t("chat.contextDetails")}</div>
-          <div className="text-[10px] text-muted-foreground">{t("chat.contextDetailsScope")}</div>
+          <div className="text-caption text-muted-foreground">{t("chat.contextDetailsScope")}</div>
         </div>
         <button type="button" onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("chat.closeReferencePreview")}>
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <div className="grid grid-cols-3 border-b bg-muted/20 text-center text-[11px]">
+      <div className="grid grid-cols-3 border-b bg-muted/20 text-center text-xs">
         <div className="border-r px-2 py-2"><strong className="block text-sm text-foreground">{items.length}</strong>{t("chat.contextItems")}</div>
         <div className="border-r px-2 py-2"><strong className="block text-sm text-foreground">{totalChars.toLocaleString()}</strong>{t("chat.contextCharacters")}</div>
         <div className="px-2 py-2"><strong className="block text-sm text-foreground">~{estimatedTokens.toLocaleString()}</strong>{t("chat.contextTokens")}</div>
@@ -1920,9 +1920,9 @@ function ContextDetailsPanel({
           <div className="p-4 text-xs text-muted-foreground">{t("common.loading")}</div>
         ) : groups.map(([category, label, group]) => (
           <section key={category} className="border-b">
-            <div className="sticky top-0 z-[1] flex items-center justify-between border-b bg-muted/70 px-3 py-2 text-[11px] font-semibold backdrop-blur">
+            <div className="sticky top-0 z-[1] flex items-center justify-between border-b bg-muted/70 px-3 py-2 text-xs font-semibold backdrop-blur">
               <span>{label}</span>
-              <span className="rounded bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">{group.length}</span>
+              <span className="rounded bg-background px-1.5 py-0.5 text-caption text-muted-foreground">{group.length}</span>
             </div>
             {category === "graph" && (
               <div className="px-3 pt-2">
@@ -1938,9 +1938,9 @@ function ContextDetailsPanel({
                     {isExpanded ? <ChevronDown className="mt-0.5 h-3.5 w-3.5" /> : <ChevronRight className="mt-0.5 h-3.5 w-3.5" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium">{item.title}</span>
-                      <span className="block truncate text-[10px] text-muted-foreground" title={item.url ?? item.path}>{item.url ?? item.path}</span>
+                      <span className="block truncate text-caption text-muted-foreground" title={item.url ?? item.path}>{item.url ?? item.path}</span>
                     </span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                    <span className="shrink-0 text-caption text-muted-foreground">
                       {item.category === "graph"
                         ? t("chat.contextRelations", { count: item.graphRelations?.length ?? 0 })
                         : item.charCount > 0
@@ -1949,7 +1949,7 @@ function ContextDetailsPanel({
                     </span>
                   </button>
                   {isExpanded && (
-                    <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words border-l-2 border-primary/30 pl-3 text-[11px] leading-5 text-foreground/80">{item.content || t("chat.contextContentUnavailable")}</pre>
+                    <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words border-l-2 border-primary/30 pl-3 text-xs leading-5 text-foreground/80">{item.content || t("chat.contextContentUnavailable")}</pre>
                   )}
                 </div>
               )
@@ -1996,7 +1996,7 @@ function ExternalReferencePreview({ preview }: { preview: ChatReferencePreview }
       <div className="mb-4 space-y-2">
         <div className="flex items-center gap-2">
           {preview.source && (
-            <span className="rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+            <span className="rounded border border-border/60 bg-muted px-1.5 py-0.5 text-caption font-medium uppercase text-muted-foreground">
               {preview.source}
             </span>
           )}

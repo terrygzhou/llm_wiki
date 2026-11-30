@@ -29,7 +29,8 @@
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "Сменить проект",
     "updateAvailable": "Доступно обновление",
-    "updateAvailableSuffix": " · обновление"
+    "updateAvailableSuffix": " · обновление",
+    "more": "Ещё"
   },
   "updateBanner": {
     "message": "Доступна версия {{version}}",

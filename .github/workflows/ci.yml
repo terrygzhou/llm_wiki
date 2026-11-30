@@ -49,6 +49,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
+      - name: Check design tokens (EYWA-53)
+        run: npm run check:design
+
       - name: Check frontend build
         run: npx vite build
 

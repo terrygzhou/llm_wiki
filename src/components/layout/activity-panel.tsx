@@ -294,18 +294,18 @@ export function ActivityPanel() {
         <div className="max-h-64 overflow-y-auto border-t">
           {hasFileSync && (
             <div className="border-b border-border/50 px-3 py-1.5">
-              <div className="mb-1 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+              <div className="mb-1 flex items-center justify-between gap-2 text-caption text-muted-foreground">
                 <span>{t("activity.fileSync")}</span>
                 <button
                   onClick={handleFileSyncRescan}
-                  className="rounded px-1.5 py-0.5 text-[10px] hover:bg-accent hover:text-foreground"
+                  className="rounded px-1.5 py-0.5 text-caption hover:bg-accent hover:text-foreground"
                   title={t("activity.rescanTitle")}
                 >
                   {t("activity.rescan")}
                 </button>
               </div>
               {fileSyncError && (
-                <div className="mb-1 truncate text-[10px] text-destructive">{fileSyncError}</div>
+                <div className="mb-1 truncate text-caption text-destructive">{fileSyncError}</div>
               )}
               {fileSyncTasks.map((task) => (
                 <FileSyncRow
@@ -319,7 +319,7 @@ export function ActivityPanel() {
           )}
 
           {queueTasks.length > 0 && (
-            <div className="flex items-center gap-1 border-b border-border/50 px-3 py-1.5 text-[10px]">
+            <div className="flex items-center gap-1 border-b border-border/50 px-3 py-1.5 text-caption">
               <button
                 onClick={() => setSelectedTaskIds(
                   selectedTaskIds.size === queueTasks.length
@@ -354,7 +354,7 @@ export function ActivityPanel() {
           {/* Queue progress bar */}
           {hasQueue && (queueSummary.processing > 0 || queueSummary.pending > 0) && (
             <div className="px-3 py-1.5 border-b border-border/50">
-              <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1 gap-2">
+              <div className="flex items-center justify-between text-caption text-muted-foreground mb-1 gap-2">
                 <span>
                   {queueSummary.paused && queueSummary.processing === 0
                     ? t("activity.ingestQueuePaused")
@@ -369,7 +369,7 @@ export function ActivityPanel() {
                 {(queueSummary.processing > 0 || queueSummary.pending > 0 || queueSummary.paused) && (
                   <button
                     onClick={handleTogglePause}
-                    className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] hover:bg-accent hover:text-foreground"
+                    className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-caption hover:bg-accent hover:text-foreground"
                     title={
                       shouldResumeQueue
                         ? t("activity.resumeQueueTitle")
@@ -387,7 +387,7 @@ export function ActivityPanel() {
                 {queueSummary.pending + queueSummary.processing >= 2 && (
                   <button
                     onClick={handleCancelAll}
-                    className="rounded px-1.5 py-0.5 text-[10px] text-destructive hover:bg-destructive/10"
+                    className="rounded px-1.5 py-0.5 text-caption text-destructive hover:bg-destructive/10"
                     title={t("activity.cancelAllTitle")}
                   >
                     {t("activity.cancelAll")}
@@ -396,7 +396,7 @@ export function ActivityPanel() {
                 {queueSummary.failed + queueSummary.cancelled > 0 && (
                   <button
                     onClick={handleRetryAllFailed}
-                    className="rounded px-1.5 py-0.5 text-[10px] hover:bg-accent hover:text-foreground"
+                    className="rounded px-1.5 py-0.5 text-caption hover:bg-accent hover:text-foreground"
                     title={t("activity.retryFailedTitle")}
                   >
                     {t("activity.retryFailed")}
@@ -414,7 +414,7 @@ export function ActivityPanel() {
 
           {hasQueue && queueSummary.processing === 0 && queueSummary.pending === 0 && queueSummary.failed + queueSummary.cancelled > 0 && (
             <div className="px-3 py-1.5 border-b border-border/50">
-              <div className="flex items-center justify-between text-[10px] text-muted-foreground gap-2">
+              <div className="flex items-center justify-between text-caption text-muted-foreground gap-2">
                 <span>{t("activity.ingestQueue")}</span>
                 <span className="flex-1 text-right">
                   {t("activity.stoppedCount", {
@@ -424,7 +424,7 @@ export function ActivityPanel() {
                 </span>
                 <button
                   onClick={handleRetryAllFailed}
-                  className="rounded px-1.5 py-0.5 text-[10px] hover:bg-accent hover:text-foreground"
+                  className="rounded px-1.5 py-0.5 text-caption hover:bg-accent hover:text-foreground"
                   title={t("activity.retryFailedTitle")}
                 >
                   {t("activity.retryFailed")}
@@ -438,7 +438,7 @@ export function ActivityPanel() {
             <QueueRow key={task.id} task={task} selected={selectedTaskIds.has(task.id)} onSelect={toggleTaskSelection} onRetry={handleIngestRetry} onCancel={handleIngestCancel} onMove={handleMoveTask} />
           ))}
           {orderedQueueTasks.length > visibleQueueTasks.length && (
-            <div className="border-b border-border/50 px-3 py-2 text-center text-[10px] text-muted-foreground">
+            <div className="border-b border-border/50 px-3 py-2 text-center text-caption text-muted-foreground">
               {t("activity.moreTasks", { count: orderedQueueTasks.length - visibleQueueTasks.length })}
             </div>
           )}
@@ -460,7 +460,7 @@ export function ActivityPanel() {
           {items.some((i) => i.status !== "running") && (
             <button
               onClick={clearDone}
-              className="w-full px-3 py-1 text-center text-[10px] text-muted-foreground hover:underline"
+              className="w-full px-3 py-1 text-center text-caption text-muted-foreground hover:underline"
             >
               {t("activity.clearCompleted")}
             </button>
@@ -501,10 +501,10 @@ function QueueRow({ task, selected, onSelect, onRetry, onCancel, onMove }: {
         <div className="min-w-0 flex-1">
           <div className="font-medium truncate">{fileName}</div>
           {task.folderContext && (
-            <div className="text-[10px] text-muted-foreground/70 truncate">{task.folderContext}</div>
+            <div className="text-caption text-muted-foreground/70 truncate">{task.folderContext}</div>
           )}
           {task.status === "failed" && task.error && (
-            <div className="text-[10px] text-destructive mt-0.5 truncate">{task.error}</div>
+            <div className="text-caption text-destructive mt-0.5 truncate">{task.error}</div>
           )}
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -557,9 +557,9 @@ function FileSyncRow({ task, onRetry, onIgnore }: { task: FileChangeTask; onRetr
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{fileName}</div>
-          <div className="truncate text-[10px] text-muted-foreground/70">{kindLabel} - {task.path}</div>
+          <div className="truncate text-caption text-muted-foreground/70">{kindLabel} - {task.path}</div>
           {task.status === "failed" && task.error && (
-            <div className="mt-0.5 truncate text-[10px] text-destructive">{task.error}</div>
+            <div className="mt-0.5 truncate text-caption text-destructive">{task.error}</div>
           )}
         </div>
         {task.status === "failed" && (
@@ -636,7 +636,7 @@ function ActivityRow({ item, onCancel }: { item: ActivityItem; onCancel?: () => 
                 className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left text-muted-foreground hover:bg-accent/50 hover:text-foreground transition-colors"
               >
                 <Icon className="h-3 w-3 shrink-0" />
-                <span className="text-[10px] font-medium text-muted-foreground/70 w-14 shrink-0">
+                <span className="text-caption font-medium text-muted-foreground/70 w-14 shrink-0">
                   {t(`activity.fileTypes.${typeKey}`, { defaultValue: wikiTypeLabel(typeKey) })}
                 </span>
                 <span className="truncate">{fileName}</span>

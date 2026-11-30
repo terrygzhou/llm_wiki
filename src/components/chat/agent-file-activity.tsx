@@ -56,7 +56,7 @@ export function AgentFileActivity({
       {!embedded && (
         <div className="flex items-center justify-between gap-2 border-b border-border/50 px-2.5 py-1.5">
           <span className="text-xs font-medium">{t("chat.agentChanges.title")}</span>
-          <span className="text-[10px] tabular-nums text-muted-foreground">
+          <span className="text-caption tabular-nums text-muted-foreground">
             {t("chat.agentChanges.fileCount", { count: groups.length })}
           </span>
         </div>
@@ -90,11 +90,11 @@ export function AgentFileActivity({
                 >
                   {getFileName(group.path)}
                 </button>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <span className="shrink-0 text-caption text-muted-foreground">
                   {t("chat.agentChanges.editCount", { count: group.edits.length })}
                 </span>
-                <span className="shrink-0 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+{group.additions}</span>
-                <span className="shrink-0 font-mono text-[10px] text-red-600 dark:text-red-400">-{group.deletions}</span>
+                <span className="shrink-0 font-mono text-caption text-emerald-600 dark:text-emerald-400">+{group.additions}</span>
+                <span className="shrink-0 font-mono text-caption text-red-600 dark:text-red-400">-{group.deletions}</span>
               </div>
               {fileExpanded && group.edits.map((change, editIndex) => {
                 const editExpanded = Boolean(expandedEdits[change.id])
@@ -103,7 +103,7 @@ export function AgentFileActivity({
                   && !undone.has(change.id)
                 return (
                   <div key={change.id} className="border-t border-border/30 pl-5">
-                    <div className="flex min-w-0 items-center gap-1.5 px-2 py-1 text-[11px]">
+                    <div className="flex min-w-0 items-center gap-1.5 px-2 py-1 text-xs">
                       <button
                         type="button"
                         onClick={() => setExpandedEdits((current) => ({ ...current, [change.id]: !editExpanded }))}
@@ -115,9 +115,9 @@ export function AgentFileActivity({
                       <span className="min-w-0 flex-1 truncate text-muted-foreground">
                         {change.tool} · {t("chat.agentChanges.editNumber", { number: editIndex + 1 })}
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+{change.additions}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-red-600 dark:text-red-400">-{change.deletions}</span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">{new Date(change.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                      <span className="shrink-0 font-mono text-caption text-emerald-600 dark:text-emerald-400">+{change.additions}</span>
+                      <span className="shrink-0 font-mono text-caption text-red-600 dark:text-red-400">-{change.deletions}</span>
+                      <span className="shrink-0 text-caption text-muted-foreground">{new Date(change.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
                       <button
                         type="button"
                         disabled={!canUndo || undoing === change.id}
@@ -130,7 +130,7 @@ export function AgentFileActivity({
                       </button>
                     </div>
                     {editExpanded && (
-                      <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-border/30 bg-muted/30 px-3 py-2 font-mono text-[10px] leading-4">
+                      <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-border/30 bg-muted/30 px-3 py-2 font-mono text-caption leading-4">
                         {change.diff}
                       </pre>
                     )}
@@ -141,7 +141,7 @@ export function AgentFileActivity({
           )
         })}
       </div>
-      {error && <div className="border-t border-destructive/20 px-2.5 py-1.5 text-[10px] text-destructive">{error}</div>}
+      {error && <div className="border-t border-destructive/20 px-2.5 py-1.5 text-caption text-destructive">{error}</div>}
     </section>
   )
 }
