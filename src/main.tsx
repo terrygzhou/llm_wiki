@@ -11,12 +11,30 @@ function applyPlatformClass() {
   if (isTauri && navigator.userAgent.includes("Mac OS X")) {
     document.documentElement.classList.add("platform-macos");
   }
+  if (!isTauri) {
+    document.documentElement.classList.add("platform-web");
+  }
+}
+
+// PWA service worker (EYWA-53 §7). Only in production builds over http(s) —
+// Tauri's custom protocol and dev servers must not register a worker.
+function registerServiceWorker() {
+  if (!import.meta.env.PROD) return;
+  if (!("serviceWorker" in navigator)) return;
+  const { protocol } = window.location;
+  if (protocol !== "https:" && protocol !== "http:") return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((err) => {
+      console.warn("[pwa] service worker registration failed:", err);
+    });
+  });
 }
 
 // Apply theme before render to avoid flash
 async function initApp() {
   try {
     applyPlatformClass();
+    registerServiceWorker();
     await loadAndApplyTheme();
     watchSystemTheme();
 

@@ -29,7 +29,8 @@
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "Cambia progetto",
     "updateAvailable": "Aggiornamento disponibile",
-    "updateAvailableSuffix": " · aggiorna"
+    "updateAvailableSuffix": " · aggiorna",
+    "more": "Altro"
   },
   "updateBanner": {
     "message": "La versione {{version}} è disponibile",

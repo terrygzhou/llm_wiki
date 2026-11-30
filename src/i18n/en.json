@@ -29,7 +29,8 @@
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "Switch Project",
     "updateAvailable": "Update available",
-    "updateAvailableSuffix": " · update"
+    "updateAvailableSuffix": " · update",
+    "more": "More"
   },
   "updateBanner": {
     "message": "Version {{version}} is available",

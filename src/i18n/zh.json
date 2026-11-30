@@ -29,7 +29,8 @@
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "切换项目",
     "updateAvailable": "有可用更新",
-    "updateAvailableSuffix": " · 有更新"
+    "updateAvailableSuffix": " · 有更新",
+    "more": "更多"
   },
   "updateBanner": {
     "message": "新版本 {{version}} 已发布",

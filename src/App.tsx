@@ -159,6 +159,20 @@ function App() {
     applyDocumentZoom(zoomLevel)
   }, [zoomLevel])
 
+  // Dev-only helper for smoke-testing the web shell without a Tauri
+  // backend: inject a fake project so the responsive chrome (top bar,
+  // tab bar, rail) renders. Usage: __llmwiki_setProject("My Wiki").
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    ;(window as unknown as { __llmwiki_setProject?: (name?: string) => void }).__llmwiki_setProject = (name = "Smoke Project") => {
+      const proj = { id: "smoke-project", name, path: "/smoke/project" }
+      useWikiStore.getState().setProject(proj)
+    }
+    ;(window as unknown as { __llmwiki_setView?: (view: string) => void }).__llmwiki_setView = (view: string) => {
+      useWikiStore.getState().setActiveView(view as never)
+    }
+  }, [])
+
   // Dev-only helper for visually testing the update-banner UX.
   // Open dev tools and run:
   //   __llmwiki_testUpdateBanner()
