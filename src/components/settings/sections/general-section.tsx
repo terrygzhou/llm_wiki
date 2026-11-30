@@ -8,6 +8,13 @@ interface Props {
   setDraft: DraftSetter
 }
 
+// ADR-004: autostart is a desktop-only affordance (tauri-plugin-autostart).
+// In the web form factor there is no "launch at system startup" hook, so the
+// toggle is hidden rather than rendered as a no-op.
+function isTauriRuntime(): boolean {
+  return "__TAURI_INTERNALS__" in window || "__TAURI__" in window
+}
+
 const CLOSE_BEHAVIORS: Array<{ value: CloseBehavior; labelKey: string; hintKey: string }> = [
   {
     value: "ask",
@@ -28,6 +35,7 @@ const CLOSE_BEHAVIORS: Array<{ value: CloseBehavior; labelKey: string; hintKey: 
 
 export function GeneralSection({ draft, setDraft }: Props) {
   const { t } = useTranslation()
+  const isTauri = isTauriRuntime()
 
   return (
     <div className="space-y-6">
@@ -42,24 +50,26 @@ export function GeneralSection({ draft, setDraft }: Props) {
         </p>
       </div>
 
-      <label className="flex items-start gap-2">
-        <input
-          type="checkbox"
-          checked={draft.autostart}
-          onChange={(e) => setDraft("autostart", e.target.checked)}
-          className="mt-0.5 h-4 w-4"
-        />
-        <div className="space-y-1">
-          <span className="text-sm">
-            {t("settings.sections.general.autostart", { defaultValue: "Launch at system startup" })}
-          </span>
-          <p className="text-xs text-muted-foreground">
-            {t("settings.sections.general.autostartHint", {
-              defaultValue: "Starts LLM Wiki automatically after you sign in to this computer.",
-            })}
-          </p>
-        </div>
-      </label>
+      {isTauri && (
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            checked={draft.autostart}
+            onChange={(e) => setDraft("autostart", e.target.checked)}
+            className="mt-0.5 h-4 w-4"
+          />
+          <div className="space-y-1">
+            <span className="text-sm">
+              {t("settings.sections.general.autostart", { defaultValue: "Launch at system startup" })}
+            </span>
+            <p className="text-xs text-muted-foreground">
+              {t("settings.sections.general.autostartHint", {
+                defaultValue: "Starts LLM Wiki automatically after you sign in to this computer.",
+              })}
+            </p>
+          </div>
+        </label>
+      )}
 
       <div className="space-y-2">
         <Label>{t("settings.sections.general.closeBehavior", { defaultValue: "When closing the window" })}</Label>
