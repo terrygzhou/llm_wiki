@@ -10,7 +10,37 @@ import { randomUUID, createHash } from "node:crypto"
 import { loadConfig, type ServiceConfig } from "./config.js"
 import { isTokenAuthorized } from "./auth.js"
 import { RateLimiter, InFlight } from "./ratelimit.js"
-import { loadProjects, resolveProject, type ProjectEntry } from "./projects.js"
+import { loadProjects, resolveProject, createProject, openProject, registerProject, setCurrentProjectPath, type ProjectEntry } from "./projects.js"
+import {
+  resolveProjectPath as fsResolveProjectPath,
+  writeFile as fsWriteFile,
+  writeFileBase64 as fsWriteFileBase64,
+  writeFileAtomic as fsWriteFileAtomic,
+  applyTextSelectionEdit as fsApplyTextSelectionEdit,
+  createMissingWikiPage as fsCreateMissingWikiPage,
+  listDirectoryTree,
+  copyFile as fsCopyFile,
+  copyDirectory as fsCopyDirectory,
+  deleteFile as fsDeleteFile,
+  findRelatedWikiPages as fsFindRelatedWikiPages,
+  createDirectory as fsCreateDirectory,
+  readFileAsBase64 as fsReadFileAsBase64,
+  fileExists as fsFileExists,
+  getFileModifiedTime as fsGetFileModifiedTime,
+  getFileSize as fsGetFileSize,
+  getFileMd5 as fsGetFileMd5,
+  preprocessFile as fsPreprocessFile,
+  MIME_BY_EXT,
+} from "./fs.js"
+import {
+  startWatcher as syncStartWatcher,
+  stopWatcher as syncStopWatcher,
+  rescanFiles as syncRescanFiles,
+  invalidateSnapshotPaths as syncInvalidateSnapshotPaths,
+  getFileChangeQueue as syncGetFileChangeQueue,
+  retryFileChangeTask as syncRetryFileChangeTask,
+  ignoreFileChangeTask as syncIgnoreFileChangeTask,
+} from "./sync.js"
 import { listFiles, readFileContent, DEFAULT_MAX_FILES, HARD_MAX_FILES } from "./files.js"
 import { parseReviewQuery, loadReviewItems, patchReviewItem, resolveReviewItems } from "./reviews.js"
 import { searchProjectHybrid } from "./search.js"
@@ -43,7 +73,7 @@ const cancellations = new Map<string, { cancelled: boolean }>()
 
 function corsHeaders(origin: string | undefined): Record<string, string> {
   const headers: Record<string, string> = {
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-LLM-Wiki-Token",
     "Content-Type": "application/json",
   }
@@ -280,7 +310,7 @@ function makeHandler(config: ServiceConfig) {
       return
     }
 
-    if (method !== "GET" && method !== "POST" && method !== "PATCH") {
+    if (method !== "GET" && method !== "POST" && method !== "PATCH" && method !== "DELETE") {
       sendError(res, 405, "Method not allowed", origin)
       return
     }
@@ -325,6 +355,42 @@ async function route(method: string, path: string, query: string, req: IncomingM
   if (method === "GET" && parts.length === 1 && parts[0] === "projects") {
     return handleProjects(config, res, origin)
   }
+  if (method === "POST" && parts.length === 1 && parts[0] === "projects") {
+    return handleCreateProject(config, req, res, origin)
+  }
+  if (method === "POST" && parts.length === 3 && parts[0] === "projects" && parts[2] === "activate") {
+    return handleActivateProject(config, parts[1], req, res, origin)
+  }
+  if (method === "GET" && parts.length === 4 && parts[0] === "projects" && parts[2] === "files" && parts[3] === "media") {
+    return handleFileMedia(config, parts[1], query, res, origin)
+  }
+  if (method === "POST" && parts.length === 3 && parts[0] === "projects" && parts[2] === "preprocess") {
+    return handlePreprocess(config, parts[1], req, res, origin)
+  }
+  if (method === "GET" && parts.length === 4 && parts[0] === "projects" && parts[2] === "files" && parts[3] === "metadata") {
+    return handleFileMetadata(config, parts[1], query, res, origin)
+  }
+  if (method === "POST" && parts.length === 3 && parts[0] === "projects" && parts[2] === "files") {
+    return handleFileWrite(config, parts[1], req, res, origin)
+  }
+  if (method === "POST" && parts.length === 4 && parts[0] === "projects" && parts[2] === "files" && parts[3] === "ops") {
+    return handleFileOps(config, parts[1], req, res, origin)
+  }
+  if (method === "POST" && parts.length === 4 && parts[0] === "projects" && parts[2] === "files" && parts[3] === "invalidate") {
+    return handleFileInvalidate(config, parts[1], req, res, origin)
+  }
+  if (method === "POST" && parts.length === 3 && parts[0] === "projects" && parts[2] === "watch") {
+    return handleWatchStart(config, parts[1], req, res, origin)
+  }
+  if (method === "DELETE" && parts.length === 3 && parts[0] === "projects" && parts[2] === "watch") {
+    return handleWatchStop(config, parts[1], res, origin)
+  }
+  if (method === "GET" && parts.length === 3 && parts[0] === "projects" && parts[2] === "changes") {
+    return handleChanges(config, parts[1], res, origin)
+  }
+  if (method === "POST" && parts.length === 4 && parts[0] === "projects" && parts[2] === "changes") {
+    return handleChangeTask(config, parts[1], parts[3], req, res, origin)
+  }
   if (method === "GET" && parts.length === 3 && parts[0] === "projects" && parts[2] === "files") {
     return handleFiles(config, parts[1], query, res, origin)
   }
@@ -347,7 +413,7 @@ async function route(method: string, path: string, query: string, req: IncomingM
     return handleGraph(config, parts[1], query, res, origin)
   }
   if (method === "POST" && parts.length === 4 && parts[0] === "projects" && parts[2] === "sources" && parts[3] === "rescan") {
-    return handleRescan(config, parts[1], res, origin)
+    return handleRescan(config, parts[1], req, res, origin)
   }
   if (method === "POST" && parts.length === 4 && parts[0] === "projects" && parts[2] === "pages" && parts[3] === "embed") {
     return handleEmbedPage(config, parts[1], req, res, origin)
@@ -535,14 +601,303 @@ function handleGraph(config: ServiceConfig, projectId: string, query: string, re
   }
 }
 
-function handleRescan(config: ServiceConfig, projectId: string, res: ServerResponse, origin: string | undefined): void {
+
+async function handleCreateProject(config: ServiceConfig, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
+  const body = await readBody(req, MAX_BODY_BYTES)
+  let parsed: { name?: unknown; path?: unknown }
+  try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  if (typeof parsed.name !== "string" || !parsed.name.trim()) return sendError(res, 400, "name is required", origin)
+  if (typeof parsed.path !== "string" || !parsed.path.trim()) return sendError(res, 400, "path is required", origin)
+  try {
+    const project = createProject(parsed.name.trim(), parsed.path)
+    registerProject(config.appStatePath, project)
+    sendJson(res, 200, { ok: true, project }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handleActivateProject(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
   const project = resolveProject(config.appStatePath, projectId)
   if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
-  sendJson(res, 200, {
-    ok: true,
-    projectId: project.id,
-    result: { queue: { tasks: [] }, changedTasks: 0 },
-  }, origin)
+  try {
+    const opened = openProject(project.path)
+    registerProject(config.appStatePath, opened)
+    setCurrentProjectPath(config.appStatePath, opened.path)
+    sendJson(res, 200, { ok: true, project: opened }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+function handleFileMedia(config: ServiceConfig, projectId: string, query: string, res: ServerResponse, origin: string | undefined): void {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const params = parseQuery(query)
+  const rel = params.get("path")
+  if (!rel) return sendError(res, 400, "Missing path query parameter", origin)
+  try {
+    const abs = fsResolveProjectPath(project.path, rel)
+    const ext = abs.slice(abs.lastIndexOf(".") + 1).toLowerCase()
+    const mime = MIME_BY_EXT[ext] ?? "application/octet-stream"
+    const content = readFileSync(abs)
+    res.writeHead(200, {
+      ...corsHeaders(origin),
+      "Content-Type": mime,
+      "Cache-Control": "private, max-age=60",
+      "Content-Length": content.length,
+    })
+    res.end(content)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handlePreprocess(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const body = await readBody(req, MAX_BODY_BYTES)
+  let parsed: { path?: unknown }
+  try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  if (typeof parsed.path !== "string" || !parsed.path.trim()) return sendError(res, 400, "path is required", origin)
+  try {
+    const text = fsPreprocessFile(project.path, parsed.path)
+    sendJson(res, 200, { ok: true, content: text }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+function handleFileMetadata(config: ServiceConfig, projectId: string, query: string, res: ServerResponse, origin: string | undefined): void {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const params = parseQuery(query)
+  const op = params.get("op") ?? "exists"
+  const rel = params.get("path") ?? ""
+  try {
+    switch (op) {
+      case "list_directory": {
+        const nodes = listDirectoryTree(project.path, rel, params.get("includeHidden") === "true", params.get("maxDepth") ? Number(params.get("maxDepth")) : 30)
+        return sendJson(res, 200, { ok: true, nodes }, origin)
+      }
+      case "exists": {
+        return sendJson(res, 200, { ok: true, exists: fsFileExists(project.path, rel) }, origin)
+      }
+      case "mtime": {
+        const mtime = fsGetFileModifiedTime(project.path, rel)
+        return sendJson(res, 200, { ok: true, mtime }, origin)
+      }
+      case "size": {
+        const size = fsGetFileSize(project.path, rel)
+        return sendJson(res, 200, { ok: true, size }, origin)
+      }
+      case "md5": {
+        const md5 = fsGetFileMd5(project.path, rel)
+        return sendJson(res, 200, { ok: true, md5 }, origin)
+      }
+      case "base64": {
+        const result = fsReadFileAsBase64(project.path, rel)
+        return sendJson(res, 200, { ok: true, base64: result.base64, mimeType: result.mimeType }, origin)
+      }
+      default:
+        return sendError(res, 400, `Unknown metadata op: ${op}`, origin)
+    }
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handleFileWrite(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const body = await readBody(req, MAX_PAGE_WRITE_BODY_BYTES)
+  let parsed: { action?: unknown; path?: unknown; contents?: unknown; base64?: unknown; projectPath?: unknown; filePath?: unknown; prefix?: unknown; selectedText?: unknown; suffix?: unknown; replacement?: unknown; title?: unknown; content?: unknown }
+  try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  const action = typeof parsed.action === "string" ? parsed.action : ""
+  try {
+    switch (action) {
+      case "write_file": {
+        if (typeof parsed.path !== "string" || typeof parsed.contents !== "string") return sendError(res, 400, "path and contents are required", origin)
+        fsWriteFile(project.path, parsed.path, parsed.contents)
+        return sendJson(res, 200, { ok: true, path: parsed.path }, origin)
+      }
+      case "write_file_base64": {
+        if (typeof parsed.path !== "string" || typeof parsed.base64 !== "string") return sendError(res, 400, "path and base64 are required", origin)
+        fsWriteFileBase64(project.path, parsed.path, parsed.base64)
+        return sendJson(res, 200, { ok: true, path: parsed.path }, origin)
+      }
+      case "write_file_atomic": {
+        if (typeof parsed.path !== "string" || typeof parsed.contents !== "string") return sendError(res, 400, "path and contents are required", origin)
+        fsWriteFileAtomic(project.path, parsed.path, parsed.contents)
+        return sendJson(res, 200, { ok: true, path: parsed.path }, origin)
+      }
+      case "apply_text_selection_edit": {
+        if (typeof parsed.filePath !== "string") return sendError(res, 400, "filePath is required", origin)
+        const updated = fsApplyTextSelectionEdit(project.path, parsed.filePath,
+          typeof parsed.prefix === "string" ? parsed.prefix : "",
+          typeof parsed.selectedText === "string" ? parsed.selectedText : "",
+          typeof parsed.suffix === "string" ? parsed.suffix : "",
+          typeof parsed.replacement === "string" ? parsed.replacement : "")
+        return sendJson(res, 200, { ok: true, result: updated }, origin)
+      }
+      case "create_missing_wiki_page": {
+        if (typeof parsed.title !== "string") return sendError(res, 400, "title is required", origin)
+        const path = fsCreateMissingWikiPage(project.path, parsed.title, typeof parsed.content === "string" ? parsed.content : undefined)
+        return sendJson(res, 200, { ok: true, path }, origin)
+      }
+      default:
+        return sendError(res, 400, `Unknown file write action: ${action}`, origin)
+    }
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handleFileOps(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const body = await readBody(req, MAX_BODY_BYTES)
+  let parsed: { action?: unknown; source?: unknown; destination?: unknown; path?: unknown; sourceName?: unknown }
+  try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  const action = typeof parsed.action === "string" ? parsed.action : ""
+  try {
+    switch (action) {
+      case "copy_file": {
+        if (typeof parsed.source !== "string" || typeof parsed.destination !== "string") return sendError(res, 400, "source and destination are required", origin)
+        fsCopyFile(project.path, parsed.source, parsed.destination)
+        return sendJson(res, 200, { ok: true, path: parsed.destination }, origin)
+      }
+      case "copy_directory": {
+        if (typeof parsed.source !== "string" || typeof parsed.destination !== "string") return sendError(res, 400, "source and destination are required", origin)
+        const paths = fsCopyDirectory(project.path, parsed.source, parsed.destination)
+        return sendJson(res, 200, { ok: true, paths }, origin)
+      }
+      case "delete_file": {
+        if (typeof parsed.path !== "string") return sendError(res, 400, "path is required", origin)
+        fsDeleteFile(project.path, parsed.path)
+        return sendJson(res, 200, { ok: true }, origin)
+      }
+      case "find_related_wiki_pages": {
+        if (typeof parsed.sourceName !== "string") return sendError(res, 400, "sourceName is required", origin)
+        const paths = fsFindRelatedWikiPages(project.path, parsed.sourceName)
+        return sendJson(res, 200, { ok: true, paths }, origin)
+      }
+      case "create_directory": {
+        if (typeof parsed.path !== "string") return sendError(res, 400, "path is required", origin)
+        fsCreateDirectory(project.path, parsed.path)
+        return sendJson(res, 200, { ok: true, path: parsed.path }, origin)
+      }
+      default:
+        return sendError(res, 400, `Unknown file op: ${action}`, origin)
+    }
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handleFileInvalidate(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const body = await readBody(req, MAX_BODY_BYTES)
+  let parsed: { paths?: unknown }
+  try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  if (!Array.isArray(parsed.paths)) return sendError(res, 400, "paths must be an array", origin)
+  const paths = parsed.paths.filter((p): p is string => typeof p === "string")
+  try {
+    syncInvalidateSnapshotPaths(project.path, paths)
+    sendJson(res, 200, { ok: true }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handleWatchStart(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const body = await readBody(req, MAX_BODY_BYTES)
+  let parsed: { projectId?: unknown; sourceWatchConfig?: unknown } = {}
+  if (body.trim()) {
+    try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  }
+  const pid = typeof parsed.projectId === "string" && parsed.projectId ? parsed.projectId : project.id
+  try {
+    const result = syncStartWatcher(project.path, pid, parsed.sourceWatchConfig as never)
+    sendJson(res, 200, { ok: true, queue: result.queue, changedTasks: result.changedTasks }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+function handleWatchStop(config: ServiceConfig, projectId: string, res: ServerResponse, origin: string | undefined): void {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  try {
+    syncStopWatcher()
+    sendJson(res, 200, { ok: true }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+function handleChanges(config: ServiceConfig, projectId: string, res: ServerResponse, origin: string | undefined): void {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  try {
+    const queue = syncGetFileChangeQueue(project.path)
+    sendJson(res, 200, { ok: true, queue, projectId: project.id }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handleChangeTask(config: ServiceConfig, projectId: string, taskId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {
+  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const body = await readBody(req, MAX_BODY_BYTES)
+  let parsed: { action?: unknown; projectId?: unknown } = {}
+  if (body.trim()) {
+    try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  }
+  const action = typeof parsed.action === "string" ? parsed.action : "retry"
+  const pid = typeof parsed.projectId === "string" && parsed.projectId ? parsed.projectId : project.id
+  try {
+    const queue = action === "ignore"
+      ? syncIgnoreFileChangeTask(project.path, pid, taskId)
+      : syncRetryFileChangeTask(project.path, pid, taskId)
+    sendJson(res, 200, { ok: true, queue }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
+}
+
+async function handleRescan(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {  const project = resolveProject(config.appStatePath, projectId)
+  if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
+  const body = await readBody(req, MAX_BODY_BYTES)
+  let parsed: { projectId?: unknown; sourceWatchConfig?: unknown; watchRootsOnly?: unknown } = {}
+  if (body.trim()) {
+    try { parsed = JSON.parse(body) } catch (e) { return sendError(res, 400, `Invalid request body: ${(e as Error).message}`, origin) }
+  }
+  const projectId2 = typeof parsed.projectId === "string" && parsed.projectId ? parsed.projectId : project.id
+  const watchRootsOnly = parsed.watchRootsOnly === true
+  try {
+    const result = syncRescanFiles(project.path, projectId2, parsed.sourceWatchConfig as never, watchRootsOnly)
+    sendJson(res, 200, { ok: true, projectId: project.id, queue: result.queue, changedTasks: result.changedTasks }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
 }
 
 async function handleEmbedPage(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {

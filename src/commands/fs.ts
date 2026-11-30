@@ -1,37 +1,28 @@
-import { invoke } from "@tauri-apps/api/core"
+import { platform, desktopOnly } from "@/lib/platform"
 import type { FileNode, WikiProject } from "@/types/wiki"
 import { ensureProjectId, upsertProjectInfo } from "@/lib/utils/project-identity"
 import { isAbsolutePath } from "@/lib/utils/path-utils"
-
-/** Raw shape returned by the Rust commands — id is attached client-side. */
-interface RawProject {
-  name: string
-  path: string
-}
 
 export async function readFile(
   path: string,
   options?: { extractImages?: boolean },
 ): Promise<string> {
-  return invoke<string>("read_file", {
-    path,
-    extractImages: options?.extractImages,
-  })
+  return platform.fs.readFile(path, options)
 }
 
 export async function writeFile(path: string, contents: string): Promise<void> {
   assertAbsoluteFsPath("writeFile", path)
-  return invoke<void>("write_file", { path, contents })
+  return platform.fs.writeFile(path, contents)
 }
 
 export async function writeFileBase64(path: string, base64: string): Promise<void> {
   assertAbsoluteFsPath("writeFileBase64", path)
-  return invoke<void>("write_file_base64", { path, base64 })
+  return platform.fs.writeFileBase64(path, base64)
 }
 
 export async function writeFileAtomic(path: string, contents: string): Promise<void> {
   assertAbsoluteFsPath("writeFileAtomic", path)
-  return invoke<void>("write_file_atomic", { path, contents })
+  return platform.fs.writeFileAtomic(path, contents)
 }
 
 /**
@@ -79,8 +70,7 @@ export async function listDirectory(
     return pending.request.then(cloneFileNodes)
   }
 
-  const request = invoke<FileNode[]>("list_directory", {
-    path,
+  const request = platform.fs.listDirectory(path, {
     includeHidden,
     maxDepth,
   }).finally(() => {
@@ -95,50 +85,50 @@ export async function copyFile(
   source: string,
   destination: string
 ): Promise<void> {
-  return invoke("copy_file", { source, destination })
+  return platform.fs.copyFile(source, destination)
 }
 
 export async function copyDirectory(
   source: string,
   destination: string
 ): Promise<string[]> {
-  return invoke<string[]>("copy_directory", { source, destination })
+  return platform.fs.copyDirectory(source, destination)
 }
 
 export async function preprocessFile(path: string): Promise<string> {
-  return invoke<string>("preprocess_file", { path })
+  return platform.fs.preprocessFile(path)
 }
 
 export async function deleteFile(path: string): Promise<void> {
-  return invoke("delete_file", { path })
+  return platform.fs.deleteFile(path)
 }
 
 export async function findRelatedWikiPages(
   projectPath: string,
   sourceName: string
 ): Promise<string[]> {
-  return invoke<string[]>("find_related_wiki_pages", { projectPath, sourceName })
+  return platform.fs.findRelatedWikiPages(projectPath, sourceName)
 }
 
 export async function createDirectory(path: string): Promise<void> {
   assertAbsoluteFsPath("createDirectory", path)
-  return invoke<void>("create_directory", { path })
+  return platform.fs.createDirectory(path)
 }
 
 export async function fileExists(path: string): Promise<boolean> {
-  return invoke<boolean>("file_exists", { path })
+  return platform.fs.fileExists(path)
 }
 
 export async function getFileModifiedTime(path: string): Promise<number> {
-  return invoke<number>("get_file_modified_time", { path })
+  return platform.fs.getFileModifiedTime(path)
 }
 
 export async function getFileSize(path: string): Promise<number> {
-  return invoke<number>("get_file_size", { path })
+  return platform.fs.getFileSize(path)
 }
 
 export async function getFileMd5(path: string): Promise<string> {
-  return invoke<string>("get_file_md5", { path })
+  return platform.fs.getFileMd5(path)
 }
 
 export interface FileHistoryEntry {
@@ -162,30 +152,30 @@ export interface FileHistorySettings {
 }
 
 export async function getFileHistorySettings(projectPath: string): Promise<FileHistorySettings> {
-  return invoke<FileHistorySettings>("get_file_history_settings", { projectPath })
+  return platform.fileHistory.getFileHistorySettings(projectPath)
 }
 
 export async function setFileHistorySettings(
   projectPath: string,
   settings: FileHistorySettings,
 ): Promise<FileHistorySettings> {
-  return invoke<FileHistorySettings>("set_file_history_settings", { projectPath, settings })
+  return platform.fileHistory.setFileHistorySettings(projectPath, settings)
 }
 
 export async function getFileHistoryStats(projectPath: string): Promise<FileHistoryStats> {
-  return invoke<FileHistoryStats>("get_file_history_stats", { projectPath })
+  return platform.fileHistory.getFileHistoryStats(projectPath)
 }
 
 export async function clearFileHistory(projectPath: string): Promise<void> {
-  return invoke<void>("clear_file_history", { projectPath })
+  return platform.fileHistory.clearFileHistory(projectPath)
 }
 
 export async function listFileHistory(projectPath: string, filePath: string): Promise<FileHistoryEntry[]> {
-  return invoke<FileHistoryEntry[]>("list_file_history", { projectPath, filePath })
+  return platform.fileHistory.listFileHistory(projectPath, filePath)
 }
 
 export async function restoreFileHistory(projectPath: string, filePath: string, entryId: string): Promise<string> {
-  return invoke<string>("restore_file_history", { projectPath, filePath, entryId })
+  return platform.fileHistory.restoreFileHistory(projectPath, filePath, entryId)
 }
 
 export async function applyTextSelectionEdit(input: {
@@ -196,7 +186,7 @@ export async function applyTextSelectionEdit(input: {
   suffix: string
   replacement: string
 }): Promise<string> {
-  return invoke<string>("apply_text_selection_edit", input)
+  return platform.fs.applyTextSelectionEdit(input)
 }
 
 export interface PageLinkEntry {
@@ -212,7 +202,7 @@ export interface PageLinksResponse {
 }
 
 export async function getPageLinks(projectPath: string, filePath: string): Promise<PageLinksResponse> {
-  return invoke<PageLinksResponse>("get_page_links", { projectPath, filePath })
+  return platform.search.getPageLinks(projectPath, filePath)
 }
 
 export async function createMissingWikiPage(
@@ -220,7 +210,7 @@ export async function createMissingWikiPage(
   title: string,
   content?: string,
 ): Promise<string> {
-  return invoke<string>("create_missing_wiki_page", { projectPath, title, content })
+  return platform.fs.createMissingWikiPage(projectPath, title, content)
 }
 
 function assertAbsoluteFsPath(operation: string, path: string): void {
@@ -242,46 +232,46 @@ export interface FileBase64 {
  * valid UTF-8 — `readFile` would corrupt them).
  */
 export async function readFileAsBase64(path: string): Promise<FileBase64> {
-  return invoke<FileBase64>("read_file_as_base64", { path })
+  return platform.fs.readFileAsBase64(path)
 }
 
 export async function createProject(
   name: string,
   path: string,
 ): Promise<WikiProject> {
-  const raw = await invoke<RawProject>("create_project", { name, path })
+  const raw = await platform.projects.createProject(name, path)
   const id = await ensureProjectId(raw.path)
   await upsertProjectInfo(id, raw.path, raw.name)
   return { id, name: raw.name, path: raw.path }
 }
 
 export async function openProject(path: string): Promise<WikiProject> {
-  const raw = await invoke<RawProject>("open_project", { path })
+  const raw = await platform.projects.openProject(path)
   const id = await ensureProjectId(raw.path)
   await upsertProjectInfo(id, raw.path, raw.name)
   return { id, name: raw.name, path: raw.path }
 }
 
 export async function openProjectFolder(path: string): Promise<void> {
-  return invoke<void>("open_project_folder", { path })
+  return desktopOnly(platform, "openProjectFolder").openProjectFolder(path)
 }
 
 export async function openPathInProject(projectPath: string, targetPath: string): Promise<void> {
-  return invoke<void>("open_path_in_project", { projectPath, targetPath })
+  return desktopOnly(platform, "openPathInProject").openPathInProject(projectPath, targetPath)
 }
 
 export async function clipServerStatus(): Promise<string> {
-  return invoke<string>("clip_server_status")
+  return platform.status.clipServerStatus()
 }
 
 export async function apiServerStatus(): Promise<string> {
-  return invoke<string>("api_server_status")
+  return platform.status.apiServerStatus()
 }
 
 export async function apiServerReloadConfig(): Promise<string> {
-  return invoke<string>("api_server_reload_config")
+  return platform.status.apiServerReloadConfig()
 }
 
 export async function mcpServerEntryPath(): Promise<string> {
-  return invoke<string>("mcp_server_entry_path")
+  return desktopOnly(platform, "mcpServerEntryPath").mcpServerEntryPath()
 }

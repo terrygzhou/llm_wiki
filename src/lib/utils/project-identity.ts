@@ -13,7 +13,7 @@
  *     `{ [id]: { id, path, name, lastOpened } }`
  */
 
-import { load } from "@tauri-apps/plugin-store"
+import { platform } from "@/lib/platform"
 import { readFile, writeFile } from "@/commands/fs"
 import { normalizePath } from "@/lib/utils/path-utils"
 
@@ -70,7 +70,7 @@ export async function ensureProjectId(projectPath: string): Promise<string> {
 // ── Global registry (Tauri plugin-store) ──────────────────────────────────
 
 async function getStore() {
-  return load(STORE_NAME, { autoSave: true, defaults: {} })
+  return platform.appState.open(STORE_NAME, { autoSave: true, defaults: {} })
 }
 
 export async function loadRegistry(): Promise<ProjectRegistry> {

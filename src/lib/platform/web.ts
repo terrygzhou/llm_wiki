@@ -367,11 +367,13 @@ export class WebPlatform implements WebPlatformInterface {
   readonly projects: ProjectsCapability = {
     createProject: async (name, path) => {
       const env = await this.request("POST", "/projects", { name, path })
-      return { name: (env.name as string) ?? name, path: (env.path as string) ?? path }
+      const project = (env.project as { name?: string; path?: string } | undefined) ?? {}
+      return { name: project.name ?? name, path: project.path ?? path }
     },
     openProject: async (path) => {
       const env = await this.request("POST", this.projectUrl(path, "/activate"), {})
-      return { name: (env.name as string) ?? "", path: (env.path as string) ?? path }
+      const project = (env.project as { name?: string; path?: string } | undefined) ?? {}
+      return { name: project.name ?? "", path: project.path ?? path }
     },
   }
 

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { open } from "@tauri-apps/plugin-dialog"
+import { platform } from "@/lib/platform"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog"
@@ -85,14 +85,14 @@ export function CreateProjectDialog({ open: isOpen, onOpenChange, onCreated }: C
   }
 
   async function handleBrowse() {
-    const selected = await open({
-      directory: true,
-      multiple: false,
-      title: t("project.browse"),
-    })
-    if (selected) {
-      markEdited()
-      setPath(selected)
+    try {
+      const selected = await platform.ui.pickFolder({ title: t("project.browse") })
+      if (selected) {
+        markEdited()
+        setPath(selected)
+      }
+    } catch {
+      // Web platform: no folder picker — enter the project path manually.
     }
   }
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
-import { open } from "@tauri-apps/plugin-dialog"
 import { invoke } from "@tauri-apps/api/core"
+import { platform } from "@/lib/platform"
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
 import i18n from "@/i18n"
 import { useWikiStore } from "@/stores/wiki-store"
@@ -613,11 +613,14 @@ function App() {
   }
 
   async function handleOpenProject() {
-    const selected = await open({
-      directory: true,
-      multiple: false,
-      title: "Open Wiki Project",
-    })
+    let selected: string | null = null
+    try {
+      selected = await platform.ui.pickFolder({ title: "Open Wiki Project" })
+    } catch {
+      // Web platform: no folder picker — the server owns the project registry.
+      await appDialog.alert({ message: "Open a project from the recent projects list (server-side storage)." })
+      return
+    }
     if (!selected) return
     try {
       const proj = await openProject(selected)

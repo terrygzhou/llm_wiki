@@ -14,7 +14,7 @@
  * on-demand plugin loading.
  */
 
-import { convertFileSrc as tauriConvertFileSrc } from "@tauri-apps/api/core"
+import { convertFileSrc as tauriConvertFileSrc, invoke as tauriInvoke } from "@tauri-apps/api/core"
 import { normalizePath } from "@/lib/utils/path-utils"
 import type {
   AgentCancelTurnInput,
@@ -65,8 +65,6 @@ const loadStore = lazy(() => import("@tauri-apps/plugin-store"))
 const loadDialog = lazy(() => import("@tauri-apps/plugin-dialog"))
 const loadOpener = lazy(() => import("@tauri-apps/plugin-opener"))
 const loadAutostart = lazy(() => import("@tauri-apps/plugin-autostart"))
-const loadCore = lazy(() => import("@tauri-apps/api/core"))
-
 /** @internal Tauri's invoke typing requires Record<string, unknown> payloads. */
 function asInvokeArgs(value: object): Record<string, unknown> {
   return value as unknown as Record<string, unknown>
@@ -90,38 +88,38 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G1 fs ────────────────────────────────────────────────────────────────
   readonly fs = {
     async readFile(path: string, options?: { extractImages?: boolean }): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("read_file", { path, extractImages: options?.extractImages })
     },
     async preprocessFile(path: string): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("preprocess_file", { path })
     },
     async writeFile(path: string, contents: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke<void>("write_file", { path, contents })
     },
     async writeFileBase64(path: string, base64: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke<void>("write_file_base64", { path, base64 })
     },
     async writeFileAtomic(path: string, contents: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke<void>("write_file_atomic", { path, contents })
     },
     async applyTextSelectionEdit(input: TextSelectionEditInput): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("apply_text_selection_edit", asInvokeArgs(input))
     },
     async createMissingWikiPage(projectPath: string, title: string, content?: string): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("create_missing_wiki_page", { projectPath, title, content })
     },
     async listDirectory(
       path: string,
       includeHiddenOrOptions?: boolean | ListDirectoryOptions,
     ): Promise<import("@/types/wiki").FileNode[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       const options =
         typeof includeHiddenOrOptions === "boolean"
           ? { includeHidden: includeHiddenOrOptions }
@@ -133,43 +131,43 @@ export class TauriPlatform implements DesktopPlatform {
       })
     },
     async copyFile(source: string, destination: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("copy_file", { source, destination })
     },
     async copyDirectory(source: string, destination: string): Promise<string[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string[]>("copy_directory", { source, destination })
     },
     async deleteFile(path: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("delete_file", { path })
     },
     async findRelatedWikiPages(projectPath: string, sourceName: string): Promise<string[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string[]>("find_related_wiki_pages", { projectPath, sourceName })
     },
     async createDirectory(path: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke<void>("create_directory", { path })
     },
     async readFileAsBase64(path: string): Promise<FileBase64> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileBase64>("read_file_as_base64", { path })
     },
     async fileExists(path: string): Promise<boolean> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<boolean>("file_exists", { path })
     },
     async getFileModifiedTime(path: string): Promise<number> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<number>("get_file_modified_time", { path })
     },
     async getFileSize(path: string): Promise<number> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<number>("get_file_size", { path })
     },
     async getFileMd5(path: string): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("get_file_md5", { path })
     },
   }
@@ -177,11 +175,11 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G2 projects ──────────────────────────────────────────────────────────
   readonly projects = {
     async createProject(name: string, path: string): Promise<RawProjectInfo> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<RawProjectInfo>("create_project", { name, path })
     },
     async openProject(path: string): Promise<RawProjectInfo> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<RawProjectInfo>("open_project", { path })
     },
   }
@@ -189,15 +187,15 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G4 maintenance ───────────────────────────────────────────────────────
   readonly maintenance = {
     async exportProjectArchive(projectPath: string, destination: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("export_project_archive", { projectPath, destination })
     },
     async importProjectArchive(archivePath: string, destination: string): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("import_project_archive", { archivePath, destination })
     },
     async rebuildWikiIndex(projectPath: string): Promise<{ pages: number; groups: number }> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<{ pages: number; groups: number }>("rebuild_wiki_index", { projectPath })
     },
   }
@@ -205,7 +203,7 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G5 search / embedding ────────────────────────────────────────────────
   readonly search = {
     async searchProject(request: SearchProjectRequest): Promise<import("@/lib/platform/types").BackendSearchResponse> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<import("@/lib/platform/types").BackendSearchResponse>("search_project", asInvokeArgs(request))
     },
     async embeddingFetch(
@@ -213,18 +211,18 @@ export class TauriPlatform implements DesktopPlatform {
       cfg: import("@/stores/wiki-store").EmbeddingConfig,
       maxRetries: number,
     ): Promise<number[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<number[]>("embedding_fetch", { text, cfg, maxRetries })
     },
     async embeddingFetchBatch(
       texts: string[],
       cfg: import("@/stores/wiki-store").EmbeddingConfig,
     ): Promise<number[][]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<number[][]>("embedding_fetch_batch", { texts, cfg })
     },
     async getPageLinks(projectPath: string, filePath: string): Promise<PageLinksResponse> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<PageLinksResponse>("get_page_links", { projectPath, filePath })
     },
   }
@@ -232,23 +230,23 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G6 vector store ──────────────────────────────────────────────────────
   readonly vector = {
     async legacyUpsert(input: Record<string, unknown>): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("vector_upsert", input)
     },
     async legacySearch(input: Record<string, unknown>): Promise<unknown[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<unknown[]>("vector_search", input)
     },
     async legacyDelete(input: Record<string, unknown>): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("vector_delete", input)
     },
     async legacyCount(input: Record<string, unknown>): Promise<number> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<number>("vector_count", input)
     },
     async upsertChunks(projectPath: string, pageId: string, chunks: VectorChunkUpsertRow[]): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("vector_upsert_chunks", {
         projectPath: normalizePath(projectPath),
         pageId,
@@ -265,7 +263,7 @@ export class TauriPlatform implements DesktopPlatform {
       queryEmbedding: number[],
       topK: number,
     ): Promise<VectorChunkSearchRow[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<VectorChunkSearchRow[]>("vector_search_chunks", {
         projectPath: normalizePath(projectPath),
         queryEmbedding: queryEmbedding.map((v) => Math.fround(v)),
@@ -273,30 +271,30 @@ export class TauriPlatform implements DesktopPlatform {
       })
     },
     async deletePage(projectPath: string, pageId: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("vector_delete_page", {
         projectPath: normalizePath(projectPath),
         pageId,
       })
     },
     async countChunks(projectPath: string): Promise<number> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<number>("vector_count_chunks", { projectPath: normalizePath(projectPath) })
     },
     async clearChunks(projectPath: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("vector_clear_chunks", { projectPath: normalizePath(projectPath) })
     },
     async optimizeChunks(projectPath: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("vector_optimize_chunks", { projectPath: normalizePath(projectPath) })
     },
     async legacyRowCount(projectPath: string): Promise<number> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<number>("vector_legacy_row_count", { projectPath: normalizePath(projectPath) })
     },
     async dropLegacy(projectPath: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("vector_drop_legacy", { projectPath: normalizePath(projectPath) })
     },
   }
@@ -308,7 +306,7 @@ export class TauriPlatform implements DesktopPlatform {
       projectPath: string,
       sourceWatchConfig?: import("@/stores/wiki-store").SourceWatchConfig,
     ): Promise<FileChangeRescanResult> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileChangeRescanResult>("start_project_file_watcher", {
         projectId,
         projectPath,
@@ -316,7 +314,7 @@ export class TauriPlatform implements DesktopPlatform {
       })
     },
     async stopWatcher(): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke<void>("stop_project_file_watcher")
     },
     async rescanFiles(
@@ -325,7 +323,7 @@ export class TauriPlatform implements DesktopPlatform {
       sourceWatchConfig?: import("@/stores/wiki-store").SourceWatchConfig,
       watchRootsOnly = false,
     ): Promise<FileChangeRescanResult> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileChangeRescanResult>("rescan_project_files", {
         projectId,
         projectPath,
@@ -334,11 +332,11 @@ export class TauriPlatform implements DesktopPlatform {
       })
     },
     async invalidateSnapshotPaths(projectPath: string, paths: string[]): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke<void>("invalidate_project_file_snapshot_paths", { projectPath, paths })
     },
     async getFileChangeQueue(projectPath: string): Promise<FileChangeQueue> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileChangeQueue>("get_file_change_queue", { projectPath })
     },
     async retryFileChangeTask(
@@ -346,7 +344,7 @@ export class TauriPlatform implements DesktopPlatform {
       projectPath: string,
       taskId: string,
     ): Promise<FileChangeQueue> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileChangeQueue>("retry_file_change_task", { projectId, projectPath, taskId })
     },
     async ignoreFileChangeTask(
@@ -354,7 +352,7 @@ export class TauriPlatform implements DesktopPlatform {
       projectPath: string,
       taskId: string,
     ): Promise<FileChangeQueue> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileChangeQueue>("ignore_file_change_task", { projectId, projectPath, taskId })
     },
   }
@@ -362,30 +360,30 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G8 file history ──────────────────────────────────────────────────────
   readonly fileHistory = {
     async listFileHistory(projectPath: string, filePath: string): Promise<FileHistoryEntry[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileHistoryEntry[]>("list_file_history", { projectPath, filePath })
     },
     async restoreFileHistory(projectPath: string, filePath: string, entryId: string): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("restore_file_history", { projectPath, filePath, entryId })
     },
     async getFileHistoryStats(projectPath: string): Promise<FileHistoryStats> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileHistoryStats>("get_file_history_stats", { projectPath })
     },
     async clearFileHistory(projectPath: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke<void>("clear_file_history", { projectPath })
     },
     async getFileHistorySettings(projectPath: string): Promise<FileHistorySettings> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileHistorySettings>("get_file_history_settings", { projectPath })
     },
     async setFileHistorySettings(
       projectPath: string,
       settings: FileHistorySettings,
     ): Promise<FileHistorySettings> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<FileHistorySettings>("set_file_history_settings", { projectPath, settings })
     },
   }
@@ -397,7 +395,7 @@ export class TauriPlatform implements DesktopPlatform {
       config: import("@/stores/wiki-store").SearchApiConfig
       maxResults: number
     }): Promise<WebSearchResult[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<WebSearchResult[]>("web_search", asInvokeArgs(request))
     },
     async anytxtSearch(request: {
@@ -405,7 +403,7 @@ export class TauriPlatform implements DesktopPlatform {
       config: import("@/stores/wiki-store").AnyTxtConfig
       maxResults: number
     }): Promise<WebSearchResult[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<WebSearchResult[]>("anytxt_search", asInvokeArgs(request))
     },
   }
@@ -413,11 +411,11 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G10 media ────────────────────────────────────────────────────────────
   readonly media = {
     async extractPdfImages(sourcePath: string): Promise<unknown> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke("extract_pdf_images_cmd", { sourcePath })
     },
     async extractOfficeImages(sourcePath: string): Promise<unknown> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke("extract_office_images_cmd", { sourcePath })
     },
     async extractAndSavePdfImages(
@@ -425,7 +423,7 @@ export class TauriPlatform implements DesktopPlatform {
       destDir: string,
       relTo: string,
     ): Promise<SavedImage[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<SavedImage[]>("extract_and_save_pdf_images_cmd", { sourcePath, destDir, relTo })
     },
     async extractAndSaveOfficeImages(
@@ -433,7 +431,7 @@ export class TauriPlatform implements DesktopPlatform {
       destDir: string,
       relTo: string,
     ): Promise<SavedImage[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<SavedImage[]>("extract_and_save_office_images_cmd", { sourcePath, destDir, relTo })
     },
   }
@@ -441,27 +439,27 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G11 agent backend ────────────────────────────────────────────────────
   readonly agent = {
     async startTurn(request: AgentTurnRequest): Promise<AgentChatResponse> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<AgentChatResponse>("agent_start_turn", asInvokeArgs(request))
     },
     async startTurnStream(request: AgentTurnRequest): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("agent_start_turn_stream", asInvokeArgs(request))
     },
     async cancelTurn(input: AgentCancelTurnInput): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("agent_cancel_turn", asInvokeArgs(input))
     },
     async getSession(projectId: string): Promise<unknown> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke("agent_get_session", { projectId })
     },
     async listSessions(projectId: string): Promise<unknown[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<unknown[]>("agent_list_sessions", { projectId })
     },
     async listSkills(projectPath: string): Promise<AgentSkill[]> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<AgentSkill[]>("agent_list_skills", { projectPath })
     },
   }
@@ -469,27 +467,27 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G12 CLI agent backends ───────────────────────────────────────────────
   readonly cliAgents = {
     async claudeCliDetect(): Promise<CliDetectResult> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<CliDetectResult>("claude_cli_detect")
     },
     async claudeCliSpawn(payload: CliSpawnPayload): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("claude_cli_spawn", asInvokeArgs(payload))
     },
     async claudeCliKill(streamId: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("claude_cli_kill", { streamId })
     },
     async codexCliDetect(): Promise<CliDetectResult> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<CliDetectResult>("codex_cli_detect")
     },
     async codexCliSpawn(payload: CliSpawnPayload): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("codex_cli_spawn", asInvokeArgs(payload))
     },
     async codexCliKill(streamId: string): Promise<void> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       await invoke("codex_cli_kill", { streamId })
     },
   }
@@ -497,15 +495,15 @@ export class TauriPlatform implements DesktopPlatform {
   // ── G13 status ───────────────────────────────────────────────────────────
   readonly status = {
     async clipServerStatus(): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("clip_server_status")
     },
     async apiServerStatus(): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("api_server_status")
     },
     async apiServerReloadConfig(): Promise<string> {
-      const { invoke } = await loadCore()
+      const invoke = tauriInvoke
       return invoke<string>("api_server_reload_config")
     },
   }
@@ -618,27 +616,27 @@ export class TauriPlatform implements DesktopPlatform {
 
   // ── Desktop-only rows (ADR-002 §3 KEEP-TAURI) ─────────────────────────
   async openProjectFolder(path: string): Promise<void> {
-    const { invoke } = await loadCore()
+    const invoke = tauriInvoke
     await invoke<void>("open_project_folder", { path })
   }
 
   async openPathInProject(projectPath: string, targetPath: string): Promise<void> {
-    const { invoke } = await loadCore()
+    const invoke = tauriInvoke
     await invoke<void>("open_path_in_project", { projectPath, targetPath })
   }
 
   async mcpServerEntryPath(): Promise<string> {
-    const { invoke } = await loadCore()
+    const invoke = tauriInvoke
     return invoke<string>("mcp_server_entry_path")
   }
 
   async setProxyEnv(config: ProxyConfig): Promise<string> {
-    const { invoke } = await loadCore()
+    const invoke = tauriInvoke
     return invoke<string>("set_proxy_env", { config })
   }
 
   async setCloseBehavior(value: string): Promise<string> {
-    const { invoke } = await loadCore()
+    const invoke = tauriInvoke
     return invoke<string>("set_close_behavior", { value })
   }
 

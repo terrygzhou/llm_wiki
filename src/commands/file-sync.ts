@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core"
+import { platform } from "@/lib/platform"
 import type { SourceWatchConfig } from "@/stores/wiki-store"
 import { normalizeSourceWatchConfig } from "@/lib/tauri/source-watch-config"
 
@@ -42,15 +42,15 @@ export function startProjectFileWatcher(
   projectPath: string,
   sourceWatchConfig?: SourceWatchConfig,
 ): Promise<FileChangeRescanResult> {
-  return invoke<FileChangeRescanResult>("start_project_file_watcher", {
+  return platform.fileSync.startWatcher(
     projectId,
     projectPath,
-    sourceWatchConfig: normalizeSourceWatchConfig(sourceWatchConfig),
-  })
+    normalizeSourceWatchConfig(sourceWatchConfig),
+  )
 }
 
 export function stopProjectFileWatcher(): Promise<void> {
-  return invoke<void>("stop_project_file_watcher")
+  return platform.fileSync.stopWatcher()
 }
 
 export function rescanProjectFiles(
@@ -59,23 +59,23 @@ export function rescanProjectFiles(
   sourceWatchConfig?: SourceWatchConfig,
   watchRootsOnly = false,
 ): Promise<FileChangeRescanResult> {
-  return invoke<FileChangeRescanResult>("rescan_project_files", {
+  return platform.fileSync.rescanFiles(
     projectId,
     projectPath,
-    sourceWatchConfig: normalizeSourceWatchConfig(sourceWatchConfig),
+    normalizeSourceWatchConfig(sourceWatchConfig),
     watchRootsOnly,
-  })
+  )
 }
 
 export function invalidateProjectFileSnapshotPaths(
   projectPath: string,
   paths: string[],
 ): Promise<void> {
-  return invoke<void>("invalidate_project_file_snapshot_paths", { projectPath, paths })
+  return platform.fileSync.invalidateSnapshotPaths(projectPath, paths)
 }
 
 export function getFileChangeQueue(projectPath: string): Promise<FileChangeQueue> {
-  return invoke<FileChangeQueue>("get_file_change_queue", { projectPath })
+  return platform.fileSync.getFileChangeQueue(projectPath)
 }
 
 export function retryFileChangeTask(
@@ -83,7 +83,7 @@ export function retryFileChangeTask(
   projectPath: string,
   taskId: string,
 ): Promise<FileChangeQueue> {
-  return invoke<FileChangeQueue>("retry_file_change_task", { projectId, projectPath, taskId })
+  return platform.fileSync.retryFileChangeTask(projectId, projectPath, taskId)
 }
 
 export function ignoreFileChangeTask(
@@ -91,5 +91,5 @@ export function ignoreFileChangeTask(
   projectPath: string,
   taskId: string,
 ): Promise<FileChangeQueue> {
-  return invoke<FileChangeQueue>("ignore_file_change_task", { projectId, projectPath, taskId })
+  return platform.fileSync.ignoreFileChangeTask(projectId, projectPath, taskId)
 }
