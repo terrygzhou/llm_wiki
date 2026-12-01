@@ -449,17 +449,17 @@ function PresetRow({
           <div className="flex items-center gap-2">
             <span className="truncate text-sm font-medium">{preset.label}</span>
             {hasConfig && !isActive && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
                 {t("settings.sections.llm.configuredBadge")}
               </span>
             )}
             {isActive && (
-              <span className="shrink-0 rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              <span className="shrink-0 rounded-full bg-primary/20 px-1.5 py-0.5 text-caption font-medium text-primary">
                 {t("settings.sections.llm.activeBadge")}
               </span>
             )}
             {savedHere && (
-              <span className="shrink-0 text-[10px] text-emerald-600">{t("settings.sections.llm.savedBadge")}</span>
+              <span className="shrink-0 text-caption text-emerald-600">{t("settings.sections.llm.savedBadge")}</span>
             )}
           </div>
           {preset.hint && (
@@ -1138,7 +1138,7 @@ function ClaudeCliStatusPill() {
                 {t("settings.sections.llm.cliDetected", { version: result?.version ? ` ${result.version}` : "", login: t("settings.sections.llm.claudeSubscription") })}
               </div>
               {result?.path && (
-                <div className="truncate font-mono text-[10px] text-muted-foreground">
+                <div className="truncate font-mono text-caption text-muted-foreground">
                   {result.path}
                 </div>
               )}
@@ -1149,7 +1149,7 @@ function ClaudeCliStatusPill() {
                   Wiki bug. */}
               <div className="text-muted-foreground">
                 {t("settings.sections.llm.cliAuthBefore")}{" "}
-                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-[10px]">
+                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-caption">
                   claude
                 </code>{" "}
                 {" "}{t("settings.sections.llm.cliAuthAfter")}
@@ -1161,7 +1161,7 @@ function ClaudeCliStatusPill() {
               <div>{result?.error ?? t("settings.sections.llm.cliUnavailable", { name: "Claude" })}</div>
               <div className="text-muted-foreground">
                 {t("settings.sections.llm.cliInstallBefore")}{" "}
-                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-[10px]">
+                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-caption">
                   npm i -g @anthropic-ai/claude-code
                 </code>{" "}
                 {" "}{t("settings.sections.llm.cliInstallAfter")}
@@ -1233,13 +1233,13 @@ function CodexCliStatusPill() {
                 {t("settings.sections.llm.cliDetected", { version: result?.version ? ` ${result.version}` : "", login: t("settings.sections.llm.codexLogin") })}
               </div>
               {result?.path && (
-                <div className="truncate font-mono text-[10px] text-muted-foreground">
+                <div className="truncate font-mono text-caption text-muted-foreground">
                   {result.path}
                 </div>
               )}
               <div className="text-muted-foreground">
                 {t("settings.sections.llm.cliAuthBefore")}{" "}
-                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-[10px]">
+                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-caption">
                   codex
                 </code>{" "}
                 {" "}{t("settings.sections.llm.cliAuthAfter")}
@@ -1251,7 +1251,7 @@ function CodexCliStatusPill() {
               <div>{result?.error ?? t("settings.sections.llm.cliUnavailable", { name: "Codex" })}</div>
               <div className="text-muted-foreground">
                 {t("settings.sections.llm.cliInstallBefore")}{" "}
-                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-[10px]">
+                <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-caption">
                   npm install -g @openai/codex
                 </code>{" "}
                 {" "}{t("settings.sections.llm.cliInstallAfter")}

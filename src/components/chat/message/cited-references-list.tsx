@@ -53,7 +53,7 @@ export function GeneratedOutputsSection({ outputs, projectPath, onOpenPage }: Ge
           const imageSrc = isImageOutput ? convertFileSrc(absoluteOutputPath) : null
           return (
             <div key={page.path} className="flex w-full items-start gap-1.5 rounded text-left" title={page.path}>
-              <span className="mt-1 text-[10px] text-primary/60 w-4 shrink-0 text-right">[{i + 1}]</span>
+              <span className="mt-1 text-caption text-primary/60 w-4 shrink-0 text-right">[{i + 1}]</span>
               <button
                 type="button"
                 onClick={() => onOpenPage(page)}
@@ -74,11 +74,11 @@ export function GeneratedOutputsSection({ outputs, projectPath, onOpenPage }: Ge
                 )}
                 <span className="min-w-0 flex-1 text-foreground/90">
                   <span className="block truncate">{page.title}</span>
-                  <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/75">
+                  <span className="mt-0.5 block truncate text-caption text-muted-foreground/75">
                     {referenceLocator(page)}
                   </span>
                 </span>
-                <span className="shrink-0 rounded border border-primary/20 bg-background/80 px-1 py-0 text-[10px] text-primary">
+                <span className="shrink-0 rounded border border-primary/20 bg-background/80 px-1 py-0 text-caption text-primary">
                   {t("chat.generatedOutput")}
                 </span>
               </button>
@@ -89,7 +89,7 @@ export function GeneratedOutputsSection({ outputs, projectPath, onOpenPage }: Ge
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="w-full text-center text-[10px] text-primary/70 hover:text-primary pt-0.5"
+            className="w-full text-center text-caption text-primary/70 hover:text-primary pt-0.5"
           >
             +{outputs.length - MAX_COLLAPSED} more...
           </button>
@@ -147,7 +147,7 @@ export function CitedPagesSection({
           <button
             type="button"
             onClick={() => onOpenContextDetails(contextReferences ?? pages)}
-            className="ml-2 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] hover:bg-accent hover:text-foreground"
+            className="ml-2 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-caption hover:bg-accent hover:text-foreground"
             title={t("chat.contextDetails")}
           >
             <ListTree className="h-3 w-3" />
@@ -169,12 +169,12 @@ export function CitedPagesSection({
               className="flex w-full items-center gap-1.5 rounded text-left"
               title={page.kind === "external" ? `${referenceSourceLabel(page)}: ${referenceLocator(page)}` : page.path}
             >
-              <span className="text-[10px] text-muted-foreground/60 w-4 shrink-0 text-right">[{i + 1}]</span>
+              <span className="text-caption text-muted-foreground/60 w-4 shrink-0 text-right">[{i + 1}]</span>
               {hasImages && info?.firstUrl && (
                 <button
                   type="button"
                   onClick={() => onJumpToImageSource(info.firstUrl!, page.path)}
-                  className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[10px] text-blue-600 hover:bg-blue-100/40 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors"
+                  className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-caption text-blue-600 hover:bg-blue-100/40 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors"
                   title={`Open original document at first image (${info.count} image${info.count === 1 ? "" : "s"} on this page)`}
                 >
                   <ImageIcon className="h-3 w-3" />
@@ -190,18 +190,18 @@ export function CitedPagesSection({
                 <span className="min-w-0 flex-1 text-foreground/80">
                   <span className="block truncate">{page.title}</span>
                   {page.kind === "external" && (
-                    <span className="mt-0.5 block truncate text-[10px] text-muted-foreground/75">
+                    <span className="mt-0.5 block truncate text-caption text-muted-foreground/75">
                       {referenceLocator(page)}
                     </span>
                   )}
                   {isAnyTxtReference(page) && referenceSnippet(page) && (
-                    <span className="mt-0.5 line-clamp-2 whitespace-normal text-[10px] leading-4 text-muted-foreground">
+                    <span className="mt-0.5 line-clamp-2 whitespace-normal text-caption leading-4 text-muted-foreground">
                       {referenceSnippet(page)}
                     </span>
                   )}
                 </span>
                 {page.kind === "external" && (
-                  <span className="shrink-0 rounded border border-border/60 bg-background/80 px-1 py-0 text-[10px] text-muted-foreground">
+                  <span className="shrink-0 rounded border border-border/60 bg-background/80 px-1 py-0 text-caption text-muted-foreground">
                     {referenceSourceLabel(page)}
                   </span>
                 )}
@@ -213,7 +213,7 @@ export function CitedPagesSection({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="w-full text-center text-[10px] text-muted-foreground hover:text-primary pt-0.5"
+            className="w-full text-center text-caption text-muted-foreground hover:text-primary pt-0.5"
           >
             +{pages.length - MAX_COLLAPSED} more...
           </button>

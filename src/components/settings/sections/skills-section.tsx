@@ -216,10 +216,10 @@ export function SkillsSection() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{skill.name}</span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-caption uppercase tracking-wide text-muted-foreground">
                         {sourceLabel(skill.source, t)}
                       </span>
-                      <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      <code className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
                         {skill.id}
                       </code>
                     </div>

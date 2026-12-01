@@ -78,7 +78,7 @@ export function ResearchPanel() {
           <Search className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-semibold">{t("research.title")}</span>
           {(running.length > 0 || queued.length > 0) && (
-            <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+            <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-caption font-medium text-primary">
               {t("research.activeBadge", { running: running.length, queued: queued.length })}
             </span>
           )}
@@ -190,7 +190,7 @@ function SynthesisBlock({ synthesis, isStreaming }: { synthesis: string; isStrea
           <div className="mb-2">
             <button
               onClick={() => setThinkingCollapsed((v) => !v)}
-              className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground"
+              className="flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground"
             >
               {thinkingCollapsed ? (
                 <ChevronRight className="h-3 w-3" />
@@ -200,7 +200,7 @@ function SynthesisBlock({ synthesis, isStreaming }: { synthesis: string; isStrea
               {t("research.thinking")}{isStreaming && !answer ? "..." : ""}
             </button>
             {!thinkingCollapsed && (
-              <div className="mt-1 rounded border border-muted px-2 py-1 text-[10px] text-muted-foreground opacity-70 leading-relaxed whitespace-pre-wrap">
+              <div className="mt-1 rounded border border-muted px-2 py-1 text-caption text-muted-foreground opacity-70 leading-relaxed whitespace-pre-wrap">
                 {isStreaming && !answer
                   ? thinking.split("\n").slice(-5).join("\n")
                   : thinking}
@@ -357,7 +357,7 @@ function ResearchTaskCard({
           {/* Actions */}
           <div className="flex items-center gap-1.5 mt-2">
             {task.savedPath && (
-              <Button variant="outline" size="sm" className="h-6 text-[11px] gap-1" onClick={handleOpenSaved}>
+              <Button variant="outline" size="sm" className="h-6 text-xs gap-1" onClick={handleOpenSaved}>
                 <FileText className="h-3 w-3" />
                 {t("research.open")}
               </Button>
@@ -366,7 +366,7 @@ function ResearchTaskCard({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-6 text-[11px] gap-1"
+                className="h-6 text-xs gap-1"
                 onClick={() => onRetry(task)}
                 disabled={rerunPending}
               >
@@ -378,7 +378,7 @@ function ResearchTaskCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 text-[11px] gap-1 text-muted-foreground"
+                className="h-6 text-xs gap-1 text-muted-foreground"
                 onClick={() => onRemove(task.id)}
               >
                 <X className="h-3 w-3" />

@@ -100,7 +100,7 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
               >
                 <Icon className="h-5 w-5" />
                 {view === "review" && pendingCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground">
                     {pendingCount > 99 ? "99+" : pendingCount}
                   </span>
                 )}
@@ -123,7 +123,7 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
             >
               <Globe className="h-5 w-5" />
               {researchActiveCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-caption font-bold text-white">
                   {researchActiveCount}
                 </span>
               )}

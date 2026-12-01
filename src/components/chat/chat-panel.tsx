@@ -26,6 +26,7 @@ import { useChatSend } from "./panel/use-chat-send"
 import { usePanelOverlays } from "./panel/use-panel-overlays"
 import { useChatPanelActions } from "./panel/use-chat-panel-actions"
 
+
 export function ChatPanel() {
   const { t } = useTranslation()
   useSourceFiles() // Keep source file cache warm
@@ -301,4 +302,5 @@ export function ChatPanel() {
     </div>
   )
 }
+
 

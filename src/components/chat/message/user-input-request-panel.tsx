@@ -75,7 +75,7 @@ function UserInputFieldControl({
       <div>
         <label className="text-xs font-medium text-foreground">{field.label}</label>
         {field.description && (
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{field.description}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{field.description}</p>
         )}
       </div>
       {field.type === "single" && (

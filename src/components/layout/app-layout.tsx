@@ -9,6 +9,7 @@ import { SidebarPanel } from "./sidebar-panel"
 import { ContentArea } from "./content-area"
 import { ResearchPanel } from "./research-panel"
 import { ActivityPanel } from "./activity-panel"
+import { MobileTopBar, MobileTabBar } from "./mobile-chrome"
 import { useResearchStore } from "@/stores/research-store"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { getAppLayoutVisibility } from "./app-layout-visibility"
@@ -109,16 +110,23 @@ export function AppLayout({ onSwitchProject, lazyViews }: AppLayoutProps) {
     // existing IconSidebar + content row below. Banner is shrink-0
     // so it doesn't compress the work area; main row is flex-1 so
     // it fills the rest of the viewport.
+    //
+    // Mobile (<768px): the desktop rail + side panels collapse away
+    // (hidden md:flex); a top app bar + bottom tab bar take over the
+    // chrome (EYWA-53 §3.4).
     <div className="flex h-full flex-col bg-background text-foreground">
       <UpdateBanner />
+      <MobileTopBar onSwitchProject={onSwitchProject} />
       <div className="flex min-h-0 flex-1">
-        <IconSidebar onSwitchProject={onSwitchProject} />
+        <div className="hidden md:flex">
+          <IconSidebar onSwitchProject={onSwitchProject} />
+        </div>
         <div ref={containerRef} className="relative flex min-w-0 flex-1 overflow-hidden">
           {showLeftPanel && !leftCollapsed && (
             <>
               {/* Left: File tree + Activity */}
               <div
-                className="flex shrink-0 flex-col overflow-hidden border-r"
+                className="hidden shrink-0 flex-col overflow-hidden border-r md:flex"
                 style={{ width: leftWidth }}
               >
                 <div className="flex-1 overflow-hidden">
@@ -127,14 +135,14 @@ export function AppLayout({ onSwitchProject, lazyViews }: AppLayoutProps) {
                 <ActivityPanel />
               </div>
               <div
-                className="w-1.5 shrink-0 cursor-col-resize bg-border/40 transition-colors hover:bg-primary/30 active:bg-primary/40"
+                className="hidden w-1.5 shrink-0 cursor-col-resize bg-border/40 transition-colors hover:bg-primary/30 active:bg-primary/40 md:block"
                 onMouseDown={startDrag("left")}
               />
             </>
           )}
 
           {showLeftPanel && leftCollapsed && (
-            <div className="flex w-9 shrink-0 justify-center border-r bg-muted/20 pt-2">
+            <div className="hidden w-9 shrink-0 justify-center border-r bg-muted/20 pt-2 md:flex">
               <button
                 type="button"
                 onClick={toggleLeftPanel}
@@ -158,11 +166,11 @@ export function AppLayout({ onSwitchProject, lazyViews }: AppLayoutProps) {
           {hasRightPanel && (
             <>
               <div
-                className="w-1.5 shrink-0 cursor-col-resize bg-border/40 transition-colors hover:bg-primary/30 active:bg-primary/40"
+                className="hidden w-1.5 shrink-0 cursor-col-resize bg-border/40 transition-colors hover:bg-primary/30 active:bg-primary/40 md:block"
                 onMouseDown={startDrag("right")}
               />
               <div
-                className="flex shrink-0 flex-col overflow-hidden border-l"
+                className="hidden shrink-0 flex-col overflow-hidden border-l md:flex"
                 style={{ width: rightWidth }}
               >
                 <ErrorBoundary>
@@ -173,6 +181,7 @@ export function AppLayout({ onSwitchProject, lazyViews }: AppLayoutProps) {
           )}
         </div>
       </div>
+      <MobileTabBar />
     </div>
   )
 }

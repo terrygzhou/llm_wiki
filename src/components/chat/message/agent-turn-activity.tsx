@@ -23,7 +23,7 @@ export function AgentTurnActivity({
       <div className="flex items-center justify-between border-b border-border/50 px-2.5 py-1.5">
         <span className="text-xs font-medium">{t("chat.agentChanges.taskTitle")}</span>
         {changes.length > 0 && (
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {t("chat.agentChanges.fileCount", { count: new Set(changes.map((change) => change.path)).size })}
           </span>
         )}
@@ -77,12 +77,12 @@ function SavedAgentActivity({
         <button
           type="button"
           onClick={() => onApproveShellCommand?.(shellCommand)}
-          className="flex w-full max-w-full items-start gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-left text-[11px] text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+          className="flex w-full max-w-full items-start gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-left text-xs text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
           title={shellCommand}
         >
           <Terminal className="h-3 w-3 shrink-0" />
           <span className="shrink-0">{t("chat.approveCommand")}</span>
-          <code className="whitespace-pre-wrap break-all font-mono text-[10px] text-foreground dark:text-foreground">
+          <code className="whitespace-pre-wrap break-all font-mono text-caption text-foreground dark:text-foreground">
             {shellCommand}
           </code>
         </button>

@@ -100,7 +100,7 @@ export function ConversationSidebar({
                     </button>
                   )}
                 </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <div className="mt-0.5 flex items-center gap-1.5 text-caption text-muted-foreground">
                   <span>{formatDate(conv.updatedAt)}</span>
                   {msgCount > 0 && (
                     <>

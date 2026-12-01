@@ -745,7 +745,7 @@ function TaskStatusChip({ task, pendingPosition }: ChipProps) {
   const { t } = useTranslation()
   if (task.status === "processing") {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-caption font-semibold uppercase text-amber-700 dark:text-amber-400">
         <Loader2 className="h-3 w-3 animate-spin" />
         {t("settings.sections.maintenance.dedup.merging", {
           defaultValue: "Merging…",
@@ -756,7 +756,7 @@ function TaskStatusChip({ task, pendingPosition }: ChipProps) {
   if (task.status === "pending") {
     if (pendingPosition === 0) {
       return (
-        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
+        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-caption font-semibold uppercase text-muted-foreground">
           {t("settings.sections.maintenance.dedup.queued", {
             defaultValue: "Queued",
           })}
@@ -764,7 +764,7 @@ function TaskStatusChip({ task, pendingPosition }: ChipProps) {
       )
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
+      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-caption font-semibold uppercase text-muted-foreground">
         {t("settings.sections.maintenance.dedup.queuedAhead", {
           defaultValue: "Queued ({{n}} ahead)",
           n: pendingPosition,
@@ -774,7 +774,7 @@ function TaskStatusChip({ task, pendingPosition }: ChipProps) {
   }
   if (task.status === "failed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-rose-700 dark:text-rose-400">
+      <span className="inline-flex items-center gap-1 rounded bg-rose-500/15 px-1.5 py-0.5 text-caption font-semibold uppercase text-rose-700 dark:text-rose-400">
         <AlertTriangle className="h-3 w-3" />
         {t("settings.sections.maintenance.dedup.failed", {
           defaultValue: "Failed ({{retries}}/3)",
@@ -830,7 +830,7 @@ function DuplicateGroupCard({
       }`}
     >
       <div className="flex items-center gap-2">
-        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${confidenceClass}`}>
+        <span className={`rounded px-1.5 py-0.5 text-caption font-semibold uppercase ${confidenceClass}`}>
           {group.confidence}
         </span>
         <span className="text-xs text-muted-foreground">

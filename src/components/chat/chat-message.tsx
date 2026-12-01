@@ -175,7 +175,7 @@ function ChatMessageImpl({
               <button
                 type="button"
                 onClick={onRegenerate}
-                className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
                 title={t("chat.regenerateResponse")}
               >
                 <RefreshCw className="h-3 w-3" /> {t("chat.regenerate")}
@@ -188,6 +188,7 @@ function ChatMessageImpl({
   )
 }
 
+
 export const ChatMessage = memo(ChatMessageImpl, (prev, next) =>
   prev.message === next.message
   && prev.isLastAssistant === next.isLastAssistant
@@ -196,4 +197,5 @@ export const ChatMessage = memo(ChatMessageImpl, (prev, next) =>
   && prev.onApproveShellCommand === next.onApproveShellCommand
   && prev.onSubmitUserInput === next.onSubmitUserInput
 )
+
 

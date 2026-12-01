@@ -720,7 +720,7 @@ function LintCard({
         />
         <div className="flex-1 min-w-0">
           <div className="font-medium truncate">{item.page}</div>
-          <div className="text-[11px] text-muted-foreground">{config.label}</div>
+          <div className="text-xs text-muted-foreground">{config.label}</div>
         </div>
       </div>
 

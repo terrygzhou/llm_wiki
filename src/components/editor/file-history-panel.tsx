@@ -41,7 +41,7 @@ export function FileHistoryButton({ filePath, currentContent }: { filePath: stri
           {!loading && entries.length === 0 && <p className="text-xs text-muted-foreground">{t("preview.historyEmpty")}</p>}
           {entries.map((entry) => <button key={entry.id} type="button" onClick={() => setSelected(entry)} className={`w-full rounded border px-2 py-2 text-left text-xs ${selected?.id === entry.id ? "border-primary bg-primary/5" : "border-transparent hover:bg-muted"}`}>
             <div className="font-medium">{entry.author} · {entry.tool}</div>
-            <div className="mt-1 text-[10px] text-muted-foreground">{new Date(entry.timestamp).toLocaleString()}</div>
+            <div className="mt-1 text-caption text-muted-foreground">{new Date(entry.timestamp).toLocaleString()}</div>
           </button>)}
         </div>
       </aside>

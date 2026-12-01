@@ -85,7 +85,7 @@ export function AgentActivity({ events, compact = false }: { events: ChatAgentEv
               ) : null}
             </span>
             {event.timestamp && (
-              <time className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+              <time className="ml-auto shrink-0 text-caption tabular-nums text-muted-foreground/70">
                 {new Date(event.timestamp).toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",

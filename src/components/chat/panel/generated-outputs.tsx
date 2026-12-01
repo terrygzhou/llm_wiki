@@ -37,7 +37,7 @@ export function GeneratedOutputsPanel({
         <FolderOpen className="h-4 w-4 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs font-medium">{t("chat.generatedOutputs")}</div>
-          <div className="mt-0.5 text-[10px] text-muted-foreground">
+          <div className="mt-0.5 text-caption text-muted-foreground">
             {t("chat.generatedOutputCount", { count: outputs.length })}
           </div>
         </div>
@@ -93,7 +93,7 @@ export function GeneratedOutputsPanel({
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-foreground">{title}</span>
-                  <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{output.path}</span>
+                  <span className="mt-0.5 block truncate text-caption text-muted-foreground">{output.path}</span>
                 </span>
                 <Maximize2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
               </button>
@@ -128,7 +128,7 @@ export function GeneratedOutputPreviewDialog({
           <Maximize2 className="h-4 w-4 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium" title={displayTitle}>{displayTitle}</div>
-            <div className="mt-0.5 truncate text-[11px] text-muted-foreground" title={preview.path}>{preview.path}</div>
+            <div className="mt-0.5 truncate text-xs text-muted-foreground" title={preview.path}>{preview.path}</div>
           </div>
           <button
             type="button"
@@ -210,7 +210,7 @@ export function ChatReferencePreviewPanel({
           <div className="truncate text-xs font-medium" title={displayTitle}>
             {displayTitle}
           </div>
-          <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={preview.path}>
+          <div className="mt-0.5 truncate text-caption text-muted-foreground" title={preview.path}>
             {preview.source ?? t("chat.referencePreview")} · {preview.path}
           </div>
         </div>
@@ -266,7 +266,7 @@ function ExternalReferencePreview({ preview }: { preview: ChatReferencePreview }
       <div className="mb-4 space-y-2">
         <div className="flex items-center gap-2">
           {preview.source && (
-            <span className="rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+            <span className="rounded border border-border/60 bg-muted px-1.5 py-0.5 text-caption font-medium uppercase text-muted-foreground">
               {preview.source}
             </span>
           )}

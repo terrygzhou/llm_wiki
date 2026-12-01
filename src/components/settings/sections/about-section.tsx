@@ -297,7 +297,7 @@ function UpdateAvailableBanner({
         <div className="mt-1 text-xs text-muted-foreground">{releaseName}</div>
       )}
       {preview.trim().length > 0 && (
-        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-background/60 px-2 py-1.5 text-[11px] leading-relaxed text-foreground/80">
+        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-background/60 px-2 py-1.5 text-xs leading-relaxed text-foreground/80">
           {preview}
           {truncated && " …"}
         </pre>

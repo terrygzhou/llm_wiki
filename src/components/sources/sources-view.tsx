@@ -809,7 +809,7 @@ function SourceTree({
                   )}
                   <Folder className="h-4 w-4 shrink-0 text-amber-500" />
                   <span className="truncate font-medium">{node.name}</span>
-                  <span className="ml-auto text-[10px] text-muted-foreground/60 shrink-0">
+                  <span className="ml-auto text-caption text-muted-foreground/60 shrink-0">
                     {countFiles(node.children)}
                   </span>
                 </button>
@@ -842,10 +842,10 @@ function SourceTree({
               <span
                 className={
                   ingestStatus === "failed"
-                    ? "shrink-0 text-[10px] text-destructive"
+                    ? "shrink-0 text-caption text-destructive"
                     : ingestStatus === "processing"
-                      ? "shrink-0 text-[10px] text-primary"
-                      : "shrink-0 text-[10px] text-muted-foreground"
+                      ? "shrink-0 text-caption text-primary"
+                      : "shrink-0 text-caption text-muted-foreground"
                 }
               >
                 {t(`sources.ingestStatus.${ingestStatus}`)}
@@ -890,7 +890,7 @@ function SourceTree({
       {hasMore && (
         <div
           ref={loadMoreRef}
-          className="px-3 py-2 text-center text-[11px] text-muted-foreground"
+          className="px-3 py-2 text-center text-xs text-muted-foreground"
         >
           {t("sources.loadingMore")}
         </div>
@@ -924,7 +924,7 @@ function DeleteButton({
       <Button
         variant="destructive"
         size="sm"
-        className="h-7 shrink-0 px-2 text-[11px] font-semibold animate-pulse"
+        className="h-7 shrink-0 px-2 text-xs font-semibold animate-pulse"
         title={hint}
         onClick={onClick}
       >

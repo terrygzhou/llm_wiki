@@ -480,7 +480,7 @@ export function EmbeddingSection({ draft, setDraft }: Props) {
                 <div className="text-xs font-medium">
                   {t("settings.sections.embedding.lastErrorHeading")}
                 </div>
-                <pre className="max-h-32 overflow-auto rounded bg-muted/50 p-2 text-[11px] leading-snug text-muted-foreground">
+                <pre className="max-h-32 overflow-auto rounded bg-muted/50 p-2 text-xs leading-snug text-muted-foreground">
                   {lastError}
                 </pre>
               </div>
