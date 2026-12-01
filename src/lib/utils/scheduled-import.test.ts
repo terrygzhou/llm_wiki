@@ -61,7 +61,10 @@ import {
   shouldSkipScheduledImportConfigFile,
   shouldSkipScheduledImportFile,
 } from "./scheduled-import"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 describe("scheduled import path handling", () => {
   const projectPath = "/Users/me/wiki-project"
@@ -229,8 +232,8 @@ describe("scanAndImport failure handling", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    useWikiStore.setState({
-      project,
+    useWikiFilesStore.setState({ project })
+    useWikiConfigStore.setState({
       sourceWatchConfig: {
         enabled: true,
         autoIngest: true,
@@ -271,7 +274,7 @@ describe("scanAndImport failure handling", () => {
       lastScan: null,
     })
     mocks.loadSourceWatchConfig.mockResolvedValue(
-      useWikiStore.getState().sourceWatchConfig,
+      useWikiConfigStore.getState().sourceWatchConfig,
     )
     mocks.saveScheduledImportConfig.mockResolvedValue(undefined)
     mocks.enqueueInactiveProjectBatch.mockResolvedValue(["background-task-1"])
@@ -307,7 +310,7 @@ describe("scanAndImport failure handling", () => {
       name: "Windows Project",
       path: "C:/Users/Me/Wiki",
     }
-    useWikiStore.setState({ project: windowsProject })
+    useWikiFilesStore.setState({ project: windowsProject })
     mocks.fileExists.mockResolvedValue(true)
     mocks.readFile.mockResolvedValue(JSON.stringify({
       version: 1,
@@ -367,7 +370,7 @@ describe("scanAndImport failure handling", () => {
   })
 
   it("copies and durably queues changed files for an inactive project", async () => {
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: {
         id: "active-project",
         name: "Active",
@@ -499,9 +502,9 @@ describe("scanAndImport failure handling", () => {
   })
 
   it("cleans an imported source after a source-watch directory exclusion is added", async () => {
-    useWikiStore.setState({
+    useWikiConfigStore.setState({
       sourceWatchConfig: {
-        ...useWikiStore.getState().sourceWatchConfig,
+        ...useWikiConfigStore.getState().sourceWatchConfig,
         excludeDirs: ["archive"],
       },
     })
@@ -544,7 +547,7 @@ describe("scanAndImport failure handling", () => {
   })
 
   it("applies an inactive project's persisted source-watch exclusions", async () => {
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: {
         id: "active-project",
         name: "Active",
@@ -552,7 +555,7 @@ describe("scanAndImport failure handling", () => {
       },
     })
     mocks.loadSourceWatchConfig.mockResolvedValue({
-      ...useWikiStore.getState().sourceWatchConfig,
+      ...useWikiConfigStore.getState().sourceWatchConfig,
       excludeGlobs: ["*.draft.pdf"],
     })
     mocks.listDirectory.mockResolvedValue([
@@ -572,9 +575,9 @@ describe("scanAndImport failure handling", () => {
   })
 
   it("uses the lower scheduled-import and source-watch file size limit", async () => {
-    useWikiStore.setState({
+    useWikiConfigStore.setState({
       sourceWatchConfig: {
-        ...useWikiStore.getState().sourceWatchConfig,
+        ...useWikiConfigStore.getState().sourceWatchConfig,
         maxFileSizeMb: 5,
       },
     })

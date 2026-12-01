@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
-import type { LlmConfig } from "@/stores/wiki-store"
+
+import { LlmConfig } from "@/stores/wiki-config-store"
+
 import type { FileNode } from "@/types/wiki"
 
 // Mock LLM + Tauri FS — the lint runner also touches the activity store
@@ -16,7 +18,9 @@ vi.mock("@/commands/fs", () => ({
 import { runSemanticLint, runStructuralLint } from "./lint"
 import { streamChat } from "../chat/llm-client"
 import { readFile, listDirectory } from "@/commands/fs"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useActivityStore } from "@/stores/activity-store"
 
 const mockStreamChat = vi.mocked(streamChat)
@@ -50,7 +54,7 @@ beforeEach(() => {
   mockStreamChat.mockReset()
   mockReadFile.mockReset()
   mockListDirectory.mockReset()
-  useWikiStore.getState().setOutputLanguage("auto")
+  useWikiConfigStore.getState().setOutputLanguage("auto")
   useActivityStore.setState({ items: [] })
 })
 
@@ -70,7 +74,7 @@ describe("runSemanticLint — language directive", () => {
       cb.onDone()
     })
 
-    useWikiStore.getState().setOutputLanguage("Korean")
+    useWikiConfigStore.getState().setOutputLanguage("Korean")
     await runSemanticLint("/project", fakeLlmConfig())
 
     const prompt = mockStreamChat.mock.calls[0][1][0].content
@@ -93,7 +97,7 @@ describe("runSemanticLint — language directive", () => {
       cb.onDone()
     })
 
-    useWikiStore.getState().setOutputLanguage("auto")
+    useWikiConfigStore.getState().setOutputLanguage("auto")
     await runSemanticLint("/project", fakeLlmConfig())
 
     const prompt = mockStreamChat.mock.calls[0][1][0].content
@@ -109,7 +113,7 @@ describe("runSemanticLint — language directive", () => {
       cb.onDone()
     })
 
-    useWikiStore.getState().setOutputLanguage("English")
+    useWikiConfigStore.getState().setOutputLanguage("English")
     await runSemanticLint("/project", fakeLlmConfig())
 
     const prompt = mockStreamChat.mock.calls[0][1][0].content

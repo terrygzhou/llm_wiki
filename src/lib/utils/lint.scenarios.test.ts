@@ -23,7 +23,10 @@ vi.mock("../chat/llm-client", () => ({
 }))
 
 import { runStructuralLint, runSemanticLint, type LintResult } from "./lint"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useActivityStore } from "@/stores/activity-store"
 
 const FIXTURES_ROOT = path.join(process.cwd(), "tests", "fixtures", "scenarios-lint")
@@ -55,16 +58,16 @@ async function setup(scenario: LintScenario): Promise<Ctx> {
   const initialWikiDir = path.join(FIXTURES_ROOT, scenario.name, "initial-wiki")
   await copyDir(initialWikiDir, tmp.path)
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "t",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig({
+  useWikiConfigStore.getState().setLlmConfig({
     provider: "openai",
     apiKey: "test-key",
     model: "gpt-4",
@@ -158,7 +161,7 @@ describe("lint scenarios (fixture-driven)", () => {
       if (scenario.llmResponse !== undefined) {
         const semantic = await runSemanticLint(
           ctx.tmp.path,
-          useWikiStore.getState().llmConfig,
+          useWikiConfigStore.getState().llmConfig,
         )
         assertSemantic(scenario, semantic)
       }

@@ -3,7 +3,10 @@ import { CornerUpLeft, FileQuestion, Link2, Loader2, Plus, Sparkles, X } from "l
 import { useTranslation } from "react-i18next"
 import { createMissingWikiPage, getPageLinks, readFile, type PageLinkEntry, type PageLinksResponse } from "@/commands/fs"
 import { normalizePath } from "@/lib/utils/path-utils"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { streamChat } from "@/lib/chat/llm-client"
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
 import { normalizeSelectionReplacement } from "@/lib/utils/selection-edit"
@@ -12,10 +15,10 @@ const EMPTY_LINKS: PageLinksResponse = { outgoing: [], backlinks: [], missing: [
 
 export function PageLinksPanel({ filePath, onClose }: { filePath: string; onClose: () => void }) {
   const { t } = useTranslation()
-  const project = useWikiStore((state) => state.project)
-  const dataVersion = useWikiStore((state) => state.dataVersion)
-  const openPathInPreview = useWikiStore((state) => state.openPathInPreview)
-  const llmConfig = useWikiStore((state) => state.llmConfig)
+  const project = useWikiFilesStore((state) => state.project)
+  const dataVersion = useWikiFilesStore((state) => state.dataVersion)
+  const openPathInPreview = useWikiFilesStore((state) => state.openPathInPreview)
+  const llmConfig = useWikiConfigStore((state) => state.llmConfig)
   const [links, setLinks] = useState<PageLinksResponse>(EMPTY_LINKS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -189,7 +192,7 @@ function LinkSection({
 }
 
 async function generateMissingPageDraft(
-  llmConfig: ReturnType<typeof useWikiStore.getState>["llmConfig"],
+  llmConfig: ReturnType<typeof useWikiConfigStore.getState>["llmConfig"],
   title: string,
   currentPage: string,
   emptyDraftError: string,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { LLM_PRESETS } from "./llm-presets"
 import { disabledLlmConfig, resolveConfig } from "./preset-resolver"
 import { hasUsableLlm } from "@/lib/chat/has-usable-llm"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import type { LlmPreset } from "./llm-presets"
 
 function fallbackConfig(overrides: Partial<LlmConfig> = {}): LlmConfig {

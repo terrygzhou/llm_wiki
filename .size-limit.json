@@ -1,0 +1,39 @@
+{
+  // M5 (refactor-web-app): per-chunk + total gzipped budgets accepted on
+  // 2026-11-29. The main app chunk (index) is the largest at ~552 kB gzip;
+  // the heavy view chunks (chat/settings/graph) are now code-split and
+  // well under their limits.
+  //
+  // These are the accepted numbers at the time of this commit. Raising any
+  // budget requires a new M-milestone discussion (EYW-914).
+  [
+    {
+      "path": ["dist/assets/index-*.js"],
+      "rolldown": false,
+      "gzip": true,
+      "limit": "600 kB",
+      "name": "main app chunk (gzipped)"
+    },
+    {
+      "path": ["dist/assets/chat-panel-*.js"],
+      "rolldown": false,
+      "gzip": true,
+      "limit": "100 kB",
+      "name": "chat panel chunk (gzipped)"
+    },
+    {
+      "path": ["dist/assets/settings-view-*.js"],
+      "rolldown": false,
+      "gzip": true,
+      "limit": "60 kB",
+      "name": "settings view chunk (gzipped)"
+    },
+    {
+      "path": ["dist/assets/graph-view-*.js"],
+      "rolldown": false,
+      "gzip": true,
+      "limit": "80 kB",
+      "name": "graph view chunk (gzipped)"
+    }
+  ]
+}

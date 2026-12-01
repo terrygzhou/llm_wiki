@@ -1,9 +1,12 @@
 import { listDirectory, readFile, writeFile } from "@/commands/fs"
 import type { FileNode } from "@/types/wiki"
 import { streamChat } from "../chat/llm-client"
-import { useWikiStore, type LlmConfig } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { buildLanguageDirective } from "../i18n-support/output-language"
 import { normalizePath } from "@/lib/utils/path-utils"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 /**
  * Lightweight post-save enrichment: ask LLM to add [[wikilinks]] to a saved wiki page.
@@ -110,7 +113,7 @@ export async function enrichWithWikilinks(
   if (enriched === content) return
 
   await writeFile(fp, enriched)
-  useWikiStore.getState().bumpDataVersion()
+  useWikiFilesStore.getState().bumpDataVersion()
 }
 
 interface LinkEntry {

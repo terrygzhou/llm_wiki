@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { resolveIngestReasoning } from "../chat/reasoning-capabilities"
 import { getProviderConfig } from "../chat/llm-providers"
 import { resolveConfig } from "@/components/settings/preset-resolver"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 const openAiConfig: LlmConfig = {
   provider: "openai",

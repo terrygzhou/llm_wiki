@@ -20,10 +20,12 @@ import { getWikiTypeStyle } from "@/lib/graph/wiki-type-style"
 import {
   resolveRelatedSlug,
   resolveSourceReference,
-  type SourceReferenceResolution,
+  SourceReferenceResolution,
   unwrapWikilink,
 } from "@/lib/utils/wiki-page-resolver"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { normalizePath } from "@/lib/utils/path-utils"
 import { useTranslation } from "react-i18next"
 
@@ -44,9 +46,9 @@ const TOP_LEVEL_KEYS = new Set([
 
 export function FrontmatterPanel({ data }: FrontmatterPanelProps) {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const projectPathIndex = useWikiStore((s) => s.projectPathIndex)
-  const openPathInPreview = useWikiStore((s) => s.openPathInPreview)
+  const project = useWikiFilesStore((s) => s.project)
+  const projectPathIndex = useWikiFilesStore((s) => s.projectPathIndex)
+  const openPathInPreview = useWikiFilesStore((s) => s.openPathInPreview)
 
   const title = stringValue(data.title)
   const type = stringValue(data.type)

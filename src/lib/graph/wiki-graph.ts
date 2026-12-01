@@ -295,8 +295,8 @@ async function buildWikiGraphUncached(projectPath: string): Promise<WikiGraphRes
   // Calculate relevance weights using the retrieval graph
   let retrievalGraph: Awaited<ReturnType<typeof buildRetrievalGraph>> | null = null
   try {
-    const { useWikiStore } = await import("@/stores/wiki-store")
-    const dv = useWikiStore.getState().dataVersion
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
+    const dv = useWikiFilesStore.getState().dataVersion
     retrievalGraph = await buildRetrievalGraph(normalizePath(projectPath), dv)
   } catch {
     // Keep the graph available with neutral weights if relevance enrichment fails.

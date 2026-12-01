@@ -14,7 +14,10 @@ import { realFs, createTempProject } from "@/test-helpers/fs-temp"
 vi.mock("@/commands/fs", () => realFs)
 
 import { runSemanticLint } from "./lint"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useActivityStore } from "@/stores/activity-store"
 import { lintScenarios } from "@/test-helpers/scenarios/lint-scenarios"
 
@@ -56,16 +59,16 @@ async function setup(scenario: typeof lintScenarios[number]): Promise<Ctx> {
     await fs.writeFile(full, content, "utf-8")
   }
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "test",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig(
+  useWikiConfigStore.getState().setLlmConfig(
     LLM_PROVIDER === "minimax"
       ? {
           provider: "custom",
@@ -105,7 +108,7 @@ describe("real-LLM lint scenarios (semantic only)", () => {
         const t0 = Date.now()
         const results = await runSemanticLint(
           ctx.tmp.path,
-          useWikiStore.getState().llmConfig,
+          useWikiConfigStore.getState().llmConfig,
         )
         const elapsedS = ((Date.now() - t0) / 1000).toFixed(1)
 

@@ -1,9 +1,12 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, lazy, type ComponentType } from "react"
 import { open } from "@tauri-apps/plugin-dialog"
 import { invoke } from "@tauri-apps/api/core"
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
 import i18n from "@/i18n"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useReviewStore } from "@/stores/review-store"
 import { useLintStore } from "@/stores/lint-store"
 import { useChatStore } from "@/stores/chat-store"
@@ -16,10 +19,45 @@ import { startClipWatcher } from "@/lib/ingest/clip-watcher"
 import { DEFAULT_SOURCE_WATCH_CONFIG } from "@/lib/tauri/source-watch-config"
 import { useGlobalShortcut } from "@/hooks/use-global-shortcut"
 import { AppLayout } from "@/components/layout/app-layout"
+import type { LazyViewRegistry } from "@/components/layout/lazy-views"
 import { WelcomeScreen } from "@/components/project/welcome-screen"
 import { CreateProjectDialog } from "@/components/project/create-project-dialog"
 import type { WikiProject } from "@/types/wiki"
 import { useAppDialog } from "@/stores/app-dialog-store"
+
+
+// Milestone 5 (refactor-web-app): heavy views are code-split behind
+// `React.lazy`. The chunk boundary is owned here (composition root) and
+// injected into `AppLayout` → `ContentArea`, where each view is rendered
+// through a named `<Suspense>` fallback + per-chunk error boundary with
+// retry (see `src/components/layout/lazy-views.tsx`).
+const LazyChatPanel: ComponentType = lazy(
+  () =>
+    import("@/components/chat/chat-panel").then((mod) => ({
+      default: mod.ChatPanel,
+    })),
+)
+
+const LazySettingsView: ComponentType = lazy(
+  () =>
+    import("@/components/settings/settings-view").then((mod) => ({
+      default: mod.SettingsView,
+    })),
+)
+
+const LazyGraphView: ComponentType = lazy(
+  () =>
+    import("@/components/graph/graph-view").then((mod) => ({
+      default: mod.GraphView,
+    })),
+)
+
+const lazyViews: LazyViewRegistry = {
+  chat: LazyChatPanel,
+  settings: LazySettingsView,
+  graph: LazyGraphView,
+}
+
 
 function applyDocumentZoom(level: number) {
   document.documentElement.style.fontSize = `${BASE_FONT_SIZE_PX * level}px`
@@ -27,17 +65,17 @@ function applyDocumentZoom(level: number) {
 
 function App() {
   const appDialog = useAppDialog()
-  const project = useWikiStore((s) => s.project)
-  const setProject = useWikiStore((s) => s.setProject)
-  const setFileTree = useWikiStore((s) => s.setFileTree)
-  const setSelectedFile = useWikiStore((s) => s.setSelectedFile)
-  const setActiveView = useWikiStore((s) => s.setActiveView)
+  const project = useWikiFilesStore((s) => s.project)
+  const setProject = useWikiFilesStore((s) => s.setProject)
+  const setFileTree = useWikiFilesStore((s) => s.setFileTree)
+  const setSelectedFile = useWikiFilesStore((s) => s.setSelectedFile)
+  const setActiveView = useWikiFilesStore((s) => s.setActiveView)
   const zoomLevel = useZoomStore((s) => s.level)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [loading, setLoading] = useState(true)
 
   function isCurrentProject(proj: WikiProject): boolean {
-    const current = useWikiStore.getState().project
+    const current = useWikiFilesStore.getState().project
     return current?.id === proj.id && current.path === proj.path
   }
 
@@ -112,12 +150,12 @@ function App() {
         if (path && !path.startsWith("/") && !path.match(/^[a-zA-Z]:[/\\]/)) {
           path = `${proj.path}/${path}`
         }
-        useWikiStore.getState().setScheduledImportConfig({
+        useWikiConfigStore.getState().setScheduledImportConfig({
           ...savedScheduledImport,
           path,
         })
       } else {
-        useWikiStore.getState().setScheduledImportConfig({
+        useWikiConfigStore.getState().setScheduledImportConfig({
           enabled: false,
           path: "",
           interval: 60,
@@ -125,7 +163,7 @@ function App() {
         })
       }
 
-      const scheduledImportConfig = useWikiStore.getState().scheduledImportConfig
+      const scheduledImportConfig = useWikiConfigStore.getState().scheduledImportConfig
       if (!isCurrentProject(proj)) return
       const { startScheduledImport } = await import("@/lib/utils/scheduled-import")
       if (!isCurrentProject(proj)) return
@@ -166,10 +204,10 @@ function App() {
     if (!import.meta.env.DEV) return
     ;(window as unknown as { __llmwiki_setProject?: (name?: string) => void }).__llmwiki_setProject = (name = "Smoke Project") => {
       const proj = { id: "smoke-project", name, path: "/smoke/project" }
-      useWikiStore.getState().setProject(proj)
+      useWikiFilesStore.getState().setProject(proj)
     }
     ;(window as unknown as { __llmwiki_setView?: (view: string) => void }).__llmwiki_setView = (view: string) => {
-      useWikiStore.getState().setActiveView(view as never)
+      useWikiFilesStore.getState().setActiveView(view as never)
     }
   }, [])
 
@@ -326,18 +364,18 @@ function App() {
 
         const savedConfig = await loadLlmConfig()
         if (savedConfig) {
-          useWikiStore.getState().setLlmConfig(savedConfig)
-          useWikiStore.getState().setGlobalLlmConfig(savedConfig)
+          useWikiConfigStore.getState().setLlmConfig(savedConfig)
+          useWikiConfigStore.getState().setGlobalLlmConfig(savedConfig)
         }
         const savedProviderConfigs = await loadProviderConfigs()
         if (savedProviderConfigs) {
-          useWikiStore.getState().setProviderConfigs(savedProviderConfigs)
+          useWikiConfigStore.getState().setProviderConfigs(savedProviderConfigs)
         }
         const savedCustomLlmPresets = await loadCustomLlmPresets()
-        useWikiStore.getState().setCustomLlmPresets(savedCustomLlmPresets)
+        useWikiConfigStore.getState().setCustomLlmPresets(savedCustomLlmPresets)
         const savedActivePreset = await loadActivePresetId()
         if (savedActivePreset) {
-          useWikiStore.getState().setActivePresetId(savedActivePreset)
+          useWikiConfigStore.getState().setActivePresetId(savedActivePreset)
           // Re-resolve the active preset's LlmConfig from (preset defaults
           // + saved overrides). Without this, preset default updates
           // (e.g. a corrected Anthropic model ID shipped in a release)
@@ -349,39 +387,39 @@ function App() {
           const { resolveConfig } = await import("@/components/settings/preset-resolver")
           const preset = findLlmPreset(savedActivePreset, savedCustomLlmPresets)
           if (preset) {
-            const currentFallback = useWikiStore.getState().llmConfig
+            const currentFallback = useWikiConfigStore.getState().llmConfig
             const override = (savedProviderConfigs ?? {})[savedActivePreset]
             const resolved = resolveConfig(preset, override, currentFallback)
-            useWikiStore.getState().setLlmConfig(resolved)
-            useWikiStore.getState().setGlobalLlmConfig(resolved)
+            useWikiConfigStore.getState().setLlmConfig(resolved)
+            useWikiConfigStore.getState().setGlobalLlmConfig(resolved)
             const { saveLlmConfig } = await import("@/lib/utils/project-store")
             await saveLlmConfig(resolved)
           }
         }
         const savedTaskModelRouting = await loadTaskModelRouting()
         if (savedTaskModelRouting) {
-          useWikiStore.getState().setTaskModelRouting(savedTaskModelRouting)
+          useWikiConfigStore.getState().setTaskModelRouting(savedTaskModelRouting)
         }
         const savedSearchConfig = await loadSearchApiConfig()
         if (savedSearchConfig) {
-          useWikiStore.getState().setSearchApiConfig(savedSearchConfig)
+          useWikiConfigStore.getState().setSearchApiConfig(savedSearchConfig)
         }
         const savedEmbeddingConfig = await loadEmbeddingConfig()
         if (savedEmbeddingConfig) {
-          useWikiStore.getState().setEmbeddingConfig(savedEmbeddingConfig)
+          useWikiConfigStore.getState().setEmbeddingConfig(savedEmbeddingConfig)
         }
         const savedMultimodalConfig = await loadMultimodalConfig()
         if (savedMultimodalConfig) {
-          useWikiStore.getState().setMultimodalConfig(savedMultimodalConfig)
+          useWikiConfigStore.getState().setMultimodalConfig(savedMultimodalConfig)
         }
 
         const savedMineruConfig = await loadMineruConfig()
         if (savedMineruConfig) {
-          useWikiStore.getState().setMineruConfig(savedMineruConfig)
+          useWikiConfigStore.getState().setMineruConfig(savedMineruConfig)
         }
         const savedProxy = await loadProxyConfig()
         if (savedProxy) {
-          useWikiStore.getState().setProxyConfig(savedProxy)
+          useWikiConfigStore.getState().setProxyConfig(savedProxy)
         }
         // Local HTTP API server config — global (single token + enable
         // flag for the whole install, not per-project). The Rust side
@@ -390,7 +428,7 @@ function App() {
         // Settings UI reflects the persisted values.
         const savedApi = await loadApiConfig()
         if (savedApi) {
-          useWikiStore.getState().setApiConfig({
+          useWikiConfigStore.getState().setApiConfig({
             enabled: typeof savedApi.enabled === "boolean" ? savedApi.enabled : true,
             allowUnauthenticated:
               typeof savedApi.allowUnauthenticated === "boolean"
@@ -406,7 +444,7 @@ function App() {
           })
         }
         const savedGeneral = await loadGeneralConfig()
-        useWikiStore.getState().setGeneralConfig(savedGeneral)
+        useWikiConfigStore.getState().setGeneralConfig(savedGeneral)
         try {
           await invoke<string>("set_close_behavior", { value: savedGeneral.closeBehavior })
         } catch (err) {
@@ -460,7 +498,7 @@ function App() {
 
       setProject(proj)
       const projectLlmOverride = await loadProjectLlmOverride(proj.id)
-      const llmState = useWikiStore.getState()
+      const llmState = useWikiConfigStore.getState()
       const { resolveProjectLlmConfig } = await import("@/lib/chat/llm-task-routing")
       llmState.setProjectLlmOverride(projectLlmOverride)
       llmState.setLlmConfig(resolveProjectLlmConfig(
@@ -470,18 +508,18 @@ function App() {
         llmState.customLlmPresets,
       ))
       const projectOutputLang = await loadOutputLanguage(proj.id)
-      useWikiStore.getState().setOutputLanguage(projectOutputLang ?? "auto")
+      useWikiConfigStore.getState().setOutputLanguage(projectOutputLang ?? "auto")
       setSelectedFile(null)
       setFileTree([])
       setActiveView("wiki")
-      useWikiStore.getState().setScheduledImportConfig({
+      useWikiConfigStore.getState().setScheduledImportConfig({
         enabled: false,
         path: `${proj.path}/raw/sources`,
         interval: 60,
         lastScan: null,
       })
       // Bump data version so any cached graphs/views invalidate
-      useWikiStore.getState().bumpDataVersion()
+      useWikiFilesStore.getState().bumpDataVersion()
       await saveLastProject(proj)
 
       // Apply the project-specific worker limit before restoring its queue so
@@ -490,12 +528,12 @@ function App() {
       try {
         const config = await loadSourceWatchConfig(proj.id)
         if (!isCurrentProject(proj)) return
-        useWikiStore.getState().setSourceWatchConfig(config)
+        useWikiConfigStore.getState().setSourceWatchConfig(config)
         setIngestWorkerLimit(config.ingestConcurrency)
       } catch (err) {
         console.error("Failed to load ingest concurrency:", err)
         if (!isCurrentProject(proj)) return
-        useWikiStore.getState().setSourceWatchConfig(DEFAULT_SOURCE_WATCH_CONFIG)
+        useWikiConfigStore.getState().setSourceWatchConfig(DEFAULT_SOURCE_WATCH_CONFIG)
         setIngestWorkerLimit(DEFAULT_SOURCE_WATCH_CONFIG.ingestConcurrency)
       }
 
@@ -540,8 +578,8 @@ function App() {
           console.error("Failed to load all-project source watch setting:", allProjectsResult.reason)
         }
         if (!isCurrentProject(proj)) return
-        useWikiStore.getState().setSourceWatchConfig(config)
-        useWikiStore.getState().setSourceWatchAllProjects(allProjects)
+        useWikiConfigStore.getState().setSourceWatchConfig(config)
+        useWikiConfigStore.getState().setSourceWatchAllProjects(allProjects)
         if (config.enabled) {
           startProjectFileSync(proj, config).catch((err) =>
             console.error("Failed to start project file sync:", err)
@@ -637,9 +675,9 @@ function App() {
     }).catch(() => {})
 
     // Save current project's scheduled import config before clearing
-    const currentProject = useWikiStore.getState().project
+    const currentProject = useWikiFilesStore.getState().project
     if (currentProject) {
-      const currentConfig = useWikiStore.getState().scheduledImportConfig
+      const currentConfig = useWikiConfigStore.getState().scheduledImportConfig
       saveScheduledImportConfig(currentProject.path, currentConfig).catch(() => {})
     }
 
@@ -685,7 +723,7 @@ function App() {
 
   return (
     <>
-      <AppLayout onSwitchProject={handleSwitchProject} />
+      <AppLayout onSwitchProject={handleSwitchProject} lazyViews={lazyViews} />
       <CreateProjectDialog
         open={showCreateDialog}
         onOpenChange={setShowCreateDialog}

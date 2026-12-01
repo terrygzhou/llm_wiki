@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
 
 const mocks = vi.hoisted(() => {
   const resolvers: Array<(value: { queue: { version: number; tasks: Array<{ id: string; projectId: string; path: string; kind: "modified"; status: "pending"; createdAt: number; updatedAt: number; retryCount: number; needsRerun: boolean }> }; changedTasks: Array<{ id: string; projectId: string; path: string; kind: "modified"; status: "pending"; createdAt: number; updatedAt: number; retryCount: number; needsRerun: boolean }> }) => void> = []
@@ -201,7 +202,7 @@ describe("project file sync", () => {
       deletedPaths: [] as string[],
       rewrittenFiles: 0,
     }))
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
     const { useFileSyncStore } = await import("@/stores/file-sync-store")
     await import("@/lib/tauri/project-file-sync").then((m) => {
       m.stopAllProjectFileSync()
@@ -223,8 +224,8 @@ describe("project file sync", () => {
     mocks.enqueueInactiveProjectBatch.mockResolvedValue([])
     mocks.invalidateProjectFileSnapshotPaths.mockResolvedValue(undefined)
     mocks.discardInactiveProjectTasksForSources.mockResolvedValue(0)
-    useWikiStore.getState().setProject(null)
-    useWikiStore.getState().setLlmConfig({
+    useWikiFilesStore.getState().setProject(null)
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "k",
       model: "m",
@@ -237,18 +238,18 @@ describe("project file sync", () => {
 
   it("does not apply a stale start result after the active project changes", async () => {
     const { startProjectFileSync, stopProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
     const { useFileSyncStore } = await import("@/stores/file-sync-store")
 
     const projectA = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(projectA)
+    useWikiFilesStore.getState().setProject(projectA)
     const start = startProjectFileSync(projectA)
 
     await vi.waitFor(() => {
       expect(mocks.startProjectFileWatcher).toHaveBeenCalledTimes(1)
     })
     const projectB = { id: "B", name: "B", path: "/tmp/b" }
-    useWikiStore.getState().setProject(projectB)
+    useWikiFilesStore.getState().setProject(projectB)
     await stopProjectFileSync()
     mocks.resolveStart(0, "A")
     await start
@@ -259,10 +260,10 @@ describe("project file sync", () => {
   it("enqueues created and modified raw source files for ingest", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     void startProjectFileSync(project)
 
     await vi.waitFor(() => {
@@ -319,9 +320,9 @@ describe("project file sync", () => {
   it("migrates an unchanged source move without deleting or re-ingesting it", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.listDirectory.mockResolvedValue([
       { name: "topic.md", path: "/tmp/a/wiki/topic.md", is_dir: false },
     ])
@@ -355,9 +356,9 @@ describe("project file sync", () => {
   it("does not infer a move when either hash side is ambiguous", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     void startProjectFileSync(project)
     await vi.waitFor(() => expect(mocks.listen).toHaveBeenCalledTimes(2))
 
@@ -381,9 +382,9 @@ describe("project file sync", () => {
   it("does not infer moves for tiny identical files", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     void startProjectFileSync(project)
     await vi.waitFor(() => expect(mocks.listen).toHaveBeenCalledTimes(2))
     const base = { projectId: "A", status: "done", size: 0, createdAt: 1, updatedAt: 1, retryCount: 0, needsRerun: false } as const
@@ -401,9 +402,9 @@ describe("project file sync", () => {
   it("consumes a proven move even when one wiki reference cannot be rewritten", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.listDirectory.mockResolvedValue([
       { name: "locked.md", path: "/tmp/a/wiki/locked.md", is_dir: false },
     ])
@@ -429,10 +430,10 @@ describe("project file sync", () => {
   it("does not ingest preprocessed cache files from raw/sources/.cache", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     void startProjectFileSync(project)
 
     await vi.waitFor(() => {
@@ -463,10 +464,10 @@ describe("project file sync", () => {
 
   it("manual rescan uses the same source ingest flow when the watcher is stopped", async () => {
     const { rescanProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.rescanProjectFiles.mockImplementation(async (projectId: string) => {
       return {
         queue: { version: 1, tasks: [] },
@@ -500,10 +501,10 @@ describe("project file sync", () => {
 
   it("enqueues existing XML when source watch restarts with xml newly allowed", async () => {
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.startProjectFileWatcher.mockImplementationOnce(async () => ({
       queue: {
         version: 1,
@@ -552,10 +553,10 @@ describe("project file sync", () => {
   it("does not suppress a retried file-change task that reuses the same id", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     void startProjectFileSync(project)
 
     await vi.waitFor(() => {
@@ -591,10 +592,10 @@ describe("project file sync", () => {
 
   it("manual rescan uses returned changed tasks while the watcher is running", async () => {
     const { startProjectFileSync, rescanProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     void startProjectFileSync(project)
     await vi.waitFor(() => {
       expect(mocks.listen).toHaveBeenCalledTimes(2)
@@ -626,13 +627,13 @@ describe("project file sync", () => {
 
   it("manual rescan ignores changed tasks after project switch", async () => {
     const { rescanProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const projectA = { id: "A", name: "A", path: "/tmp/a" }
     const projectB = { id: "B", name: "B", path: "/tmp/b" }
-    useWikiStore.getState().setProject(projectA)
+    useWikiFilesStore.getState().setProject(projectA)
     mocks.rescanProjectFiles.mockImplementation(async (projectId: string) => {
-      useWikiStore.getState().setProject(projectB)
+      useWikiFilesStore.getState().setProject(projectB)
       return {
         queue: { version: 1, tasks: [] },
         changedTasks: [
@@ -658,10 +659,10 @@ describe("project file sync", () => {
 
   it("manual rescan refreshes the file tree when no files changed", async () => {
     const { rescanProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
 
     await rescanProjectFileSync(project)
 
@@ -671,10 +672,10 @@ describe("project file sync", () => {
 
   it("manual rescan respects auto ingest disabled", async () => {
     const { rescanProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.rescanProjectFiles.mockImplementation(async (projectId: string) => ({
       queue: { version: 1, tasks: [] },
       changedTasks: [
@@ -700,10 +701,10 @@ describe("project file sync", () => {
   it("removes an externally deleted raw source from every wiki page sources field", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.listDirectory.mockImplementation(async (path?: string) => {
       if (path === "/tmp/a/wiki") {
         return [
@@ -770,10 +771,10 @@ describe("project file sync", () => {
   it("cascades delete for wiki pages whose only source was externally deleted", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.listDirectory.mockImplementation(async (path?: string) => {
       if (path === "/tmp/a/wiki") {
         return [
@@ -840,10 +841,10 @@ describe("project file sync", () => {
   it("processes external batch source deletion with one wiki scan and one cascade", async () => {
     vi.useFakeTimers()
     const { startProjectFileSync } = await import("@/lib/tauri/project-file-sync")
-    const { useWikiStore } = await import("@/stores/wiki-store")
+    const { useWikiFilesStore } = await import("@/stores/wiki-files-store")
 
     const project = { id: "A", name: "A", path: "/tmp/a" }
-    useWikiStore.getState().setProject(project)
+    useWikiFilesStore.getState().setProject(project)
     mocks.listDirectory.mockImplementation(async (path?: string) => {
       if (path === "/tmp/a/wiki") {
         return [

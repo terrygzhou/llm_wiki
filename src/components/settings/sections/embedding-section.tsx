@@ -3,8 +3,13 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useWikiStore } from "@/stores/wiki-store"
-import type { EmbeddingConfig } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
+
+import { EmbeddingConfig } from "@/stores/wiki-config-store"
+
 import {
   dropLegacyVectorTable,
   embedAllPages,
@@ -80,8 +85,8 @@ function parseHeadersText(text: string): Record<string, string> {
 
 export function EmbeddingSection({ draft, setDraft }: Props) {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const embeddingConfig = useWikiStore((s) => s.embeddingConfig)
+  const project = useWikiFilesStore((s) => s.project)
+  const embeddingConfig = useWikiConfigStore((s) => s.embeddingConfig)
 
   const [chunkCount, setChunkCount] = useState<number | null>(null)
   const [legacyCount, setLegacyCount] = useState<number>(0)

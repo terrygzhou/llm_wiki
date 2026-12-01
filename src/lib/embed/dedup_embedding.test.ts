@@ -9,7 +9,7 @@ import {
   pageToEmbeddingText,
   type Page,
 } from "./dedup_embedding"
-import type { EmbeddingConfig } from "@/stores/wiki-store"
+import type { EmbeddingConfig } from "@/stores/wiki-config-store"
 
 // Mock fetchEmbedding to produce realistic, sparse vectors.
 // Strategy: numeric id suffix → topic axis (mod dim). Pages with same

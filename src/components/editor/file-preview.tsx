@@ -38,7 +38,9 @@ import { detectLanguage } from "@/lib/i18n-support/detect-language"
 import { getHtmlLang, getTextDirection } from "@/lib/i18n-support/language-metadata"
 import { parseFrontmatter } from "@/lib/utils/frontmatter"
 import { FrontmatterPanel } from "@/components/editor/frontmatter-panel"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { MermaidDiagram, unwrapMermaidPre } from "@/components/mermaid-diagram"
 import { FileHistoryButton } from "@/components/editor/file-history-panel"
 
@@ -444,9 +446,9 @@ function CodePreview({ filePath, content }: { filePath: string; content: string 
 }
 
 function TextPreview({ filePath, content, label }: { filePath: string; content: string; label: string }) {
-  const projectPath = useWikiStore((s) => s.project?.path ?? null)
-  const pendingScrollImageSrc = useWikiStore((s) => s.pendingScrollImageSrc)
-  const setPendingScrollImageSrc = useWikiStore((s) => s.setPendingScrollImageSrc)
+  const projectPath = useWikiFilesStore((s) => s.project?.path ?? null)
+  const pendingScrollImageSrc = useWikiFilesStore((s) => s.pendingScrollImageSrc)
+  const setPendingScrollImageSrc = useWikiFilesStore((s) => s.setPendingScrollImageSrc)
   const scrollRootRef = useRef<HTMLDivElement | null>(null)
 
   const { frontmatter, body } = useMemo(() => parseFrontmatter(content), [content])

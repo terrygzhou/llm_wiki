@@ -2,12 +2,12 @@
 // Split from src/lib/ingest/ingest.ts (M2 of refactor-web-app).
 
 import { getFileModifiedTime, getFileSize, readFileAsBase64 } from "@/commands/fs"
-import type { MultimodalConfig } from "@/stores/wiki-store"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { MultimodalConfig } from "@/stores/wiki-config-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import { getFileName, normalizePath } from "@/lib/path-utils"
 import {
   extractAndSaveSourceImages,
-  type SavedImage,
+  SavedImage,
 } from "@/lib/extract-source-images"
 
 

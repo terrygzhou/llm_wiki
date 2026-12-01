@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { EmbeddingConfig, LlmConfig } from "@/stores/wiki-store"
+import type { EmbeddingConfig, LlmConfig } from "@/stores/wiki-config-store"
 import {
   LLM_PROVIDER_TEST_MAX_TOKENS,
   testEmbeddingConnection,

@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core"
 import { normalizePath } from "@/lib/utils/path-utils"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 export interface ImageRef {
   url: string
@@ -65,7 +67,7 @@ export async function searchWiki(
 ): Promise<SearchResult[]> {
   if (!query.trim()) return []
   const pp = normalizePath(projectPath)
-  const embCfg = useWikiStore.getState().embeddingConfig
+  const embCfg = useWikiConfigStore.getState().embeddingConfig
 
   const response = await invoke<BackendSearchResponse>("search_project", {
     projectPath: pp,

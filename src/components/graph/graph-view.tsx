@@ -9,18 +9,21 @@ import { Network, RefreshCw, ZoomIn, ZoomOut, Maximize, Layers, Tag, Lightbulb, 
 import { ErrorBoundary } from "@/components/error-boundary"
 import { useResearchStore } from "@/stores/research-store"
 import { Button } from "@/components/ui/button"
-import { useWikiStore, type GraphColorMode } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore , type GraphColorMode} from "@/stores/wiki-config-store"
+
 import { readFile, writeFile } from "@/commands/fs"
 import { WikiEditor } from "@/components/editor/wiki-editor"
 import { FilePreview } from "@/components/editor/file-preview"
-import { buildWikiGraph, type GraphNode, type GraphEdge, type CommunityInfo } from "@/lib/graph/wiki-graph"
-import { findSurprisingConnections, detectKnowledgeGaps, researchSeedForKnowledgeGap, type SurprisingConnection, type KnowledgeGap } from "@/lib/graph/graph-insights"
+import { buildWikiGraph, GraphNode, GraphEdge, CommunityInfo } from "@/lib/graph/wiki-graph"
+import { findSurprisingConnections, detectKnowledgeGaps, researchSeedForKnowledgeGap, SurprisingConnection, KnowledgeGap } from "@/lib/graph/graph-insights"
 import { queueResearch } from "@/lib/utils/deep-research"
 import { optimizeResearchTopic } from "@/lib/utils/optimize-research-topic"
 import { groundedFallbackResearchQuery } from "@/lib/utils/research-query-grounding"
 import { getFileName, normalizePath } from "@/lib/utils/path-utils"
 import { getFileCategory } from "@/lib/utils/file-types"
-import { applyGraphFilters, hasActiveGraphFilters, type GraphFilterState } from "@/lib/graph/graph-filters"
+import { applyGraphFilters, hasActiveGraphFilters, GraphFilterState } from "@/lib/graph/graph-filters"
 import { applyGraphSearch } from "@/lib/graph/graph-search"
 import { wikiTypeLabel } from "@/lib/utils/wiki-page-types"
 import { useTranslation } from "react-i18next"
@@ -628,8 +631,8 @@ function ZoomControls() {
 
 export function GraphView() {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const dataVersion = useWikiStore((s) => s.dataVersion)
+  const project = useWikiFilesStore((s) => s.project)
+  const dataVersion = useWikiFilesStore((s) => s.dataVersion)
   const isDarkMode = useResolvedDarkMode()
   const graphPalette = useMemo(() => graphThemePalette(isDarkMode), [isDarkMode])
   const drawNodeHover = useMemo(() => createGraphNodeHoverRenderer(graphPalette), [graphPalette])
@@ -642,9 +645,9 @@ export function GraphView() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hoveredType, setHoveredType] = useState<string | null>(null)
-  const graphUiState = useWikiStore((s) => s.graphUiState)
-  const setGraphUiState = useWikiStore((s) => s.setGraphUiState)
-  const resetGraphUiState = useWikiStore((s) => s.resetGraphUiState)
+  const graphUiState = useWikiConfigStore((s) => s.graphUiState)
+  const setGraphUiState = useWikiConfigStore((s) => s.setGraphUiState)
+  const resetGraphUiState = useWikiConfigStore((s) => s.resetGraphUiState)
   const colorMode = graphUiState.colorMode
   const filters = graphUiState.filters
   const nodeScale = graphUiState.nodeScale
@@ -705,7 +708,7 @@ export function GraphView() {
     try {
       const result = await buildWikiGraph(
         normalizePath(project.path),
-        useWikiStore.getState().dataVersion,
+        useWikiFilesStore.getState().dataVersion,
       )
       if (requestId !== graphLoadRequest.current) return
       setNodes(result.nodes)
@@ -713,7 +716,7 @@ export function GraphView() {
       setCommunities(result.communities)
       setSurprisingConns(findSurprisingConnections(result.nodes, result.edges, result.communities))
       setKnowledgeGaps(detectKnowledgeGaps(result.nodes, result.edges, result.communities))
-      lastLoadedVersion.current = useWikiStore.getState().dataVersion
+      lastLoadedVersion.current = useWikiFilesStore.getState().dataVersion
     } catch (err) {
       if (requestId !== graphLoadRequest.current) return
       const message = err instanceof Error ? err.message : "Failed to build graph"
@@ -813,9 +816,10 @@ export function GraphView() {
   }, [highlightedNodes])
 
   const handleResearchClick = useCallback(async (gap: KnowledgeGap, dismissKey?: string) => {
-    const store = useWikiStore.getState()
-    if (!store.project) return
-    const pp = normalizePath(store.project.path)
+    const configStore = useWikiConfigStore.getState()
+    const filesStore = useWikiFilesStore.getState()
+    if (!filesStore.project) return
+    const pp = normalizePath(filesStore.project.path)
     const token = researchDialogTokenRef.current + 1
     researchDialogTokenRef.current = token
     const { term: gapTerm, context: gapContext } = researchSeedForKnowledgeGap(gap, nodes)
@@ -831,7 +835,7 @@ export function GraphView() {
       try { purpose = await readFile(`${pp}/purpose.md`) } catch {}
 
       const result = await optimizeResearchTopic(
-        store.llmConfig,
+        configStore.llmConfig,
         gapTerm,
         gapContext,
         gap.type,
@@ -853,13 +857,14 @@ export function GraphView() {
 
   const handleResearchConfirm = useCallback(() => {
     if (!researchDialog) return
-    const store = useWikiStore.getState()
-    if (!store.project) return
+    const configStore = useWikiConfigStore.getState()
+    const filesStore = useWikiFilesStore.getState()
+    if (!filesStore.project) return
     queueResearch(
-      normalizePath(store.project.path),
+      normalizePath(filesStore.project.path),
       researchDialog.topic,
-      store.llmConfig,
-      store.searchApiConfig,
+      configStore.llmConfig,
+      configStore.searchApiConfig,
       researchDialog.queries,
     )
     if (researchDialog.dismissKey) {

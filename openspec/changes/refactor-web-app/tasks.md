@@ -53,13 +53,23 @@
 
 ## 7. Type hygiene and shared test fixtures (Milestone 7)
 
-- [ ] 7.1 Remove every `: any` in `src/stores/` (currently 4 occurrences in `wiki-store.ts`). Replace each with an explicit type from `src/types/wiki.ts` or a new type module. Verify by `grep -rn ": any" src/stores` returning zero matches.
-- [ ] 7.2 Remove every `: any` in `src/components/chat/`. Verify by `grep -rn ": any" src/components/chat` returning zero matches.
-- [ ] 7.3 Configure `@typescript-eslint/no-explicit-any` as `warn` globally and `error` in `src/components/`. Verify by `npx eslint src/components/` failing on a new `: any` and `npx eslint src/lib/` only warning on existing ones.
-- [ ] 7.4 Record the current `: any` count in `src/lib/` as a baseline in `tasks.md` (this task) so the count can be tracked. Verify by the baseline number being recorded in the task description.
-- [ ] 7.5 Create `src/test-helpers/fixtures/` with shared fixtures (`mock-project.ts`, `mock-tauri.ts`, `mock-llm-response.ts`). Verify by `ls src/test-helpers/fixtures/` showing at least three files.
-- [ ] 7.6 Create `src/test-helpers/createTestTransport.ts` that emits the same event sequence as the real `claude-cli-transport`. Verify by a chat test using the helper to assert against a multi-message stream.
-- [ ] 7.7 Migrate at least two existing tests to use the shared fixtures. Verify by `grep -rn "from \"@/test-helpers/fixtures" src/stores src/components` showing at least two import sites.
+- [x] 7.1 Remove every `: any` in `src/stores/` (currently 4 occurrences in `wiki-store.ts`). Replace each with an explicit type from `src/types/wiki.ts` or a new type module. Verify by `grep -rn ": any" src/stores` returning zero matches.
+- [x] 7.2 Remove every `: any` in `src/components/chat/`. Verify by `grep -rn ": any" src/components/chat` returning zero matches.
+- [x] 7.3 Configure `@typescript-eslint/no-explicit-any` as `warn` globally and `error` in `src/components/` (done EYW-921 via `eslint.config.mjs` + `npm run lint`; verified: new `: any` in `src/components/` fails the gate, existing `src/lib/` occurrences warn only). Verify by `npx eslint src/components/` failing on a new `: any` and `npx eslint src/lib/` only warning on existing ones.
+**7.4 — `src/lib/` `: any` baseline (M7, EYW-921):** recorded 2026-11-29 via `@typescript-eslint/no-explicit-any` (authoritative, `npm run lint`). **Baseline: 15** occurrences in `src/lib/` (all warnings under the global `warn` gate; tracked for M8+), broken down:
+
+| File | Count |
+|---|---|
+| `src/lib/embed/dedup_embedding.test.ts` | 12 |
+| `src/lib/chat/claude-cli-transport.test.ts` | 2 |
+| `src/lib/chat/codex-cli-transport.test.ts` | 1 |
+
+Non-test `src/lib/` source files are clean (0 `: any`); the 15 are all in test fixtures/mocks. `src/stores/` and `src/components/chat/` are 0 `: any` (done-definition met). Verify by re-running `npm run lint` and comparing to this baseline.
+
+- [x] 7.4 Record the current `: any` count in `src/lib/` as a baseline in `tasks.md` (this task) so the count can be tracked. Verify by the baseline number being recorded in the task description.
+- [x] 7.5 Create `src/test-helpers/fixtures/` with shared fixtures (`mock-project.ts`, `mock-tauri.ts`, `mock-llm-response.ts`). Verify by `ls src/test-helpers/fixtures/` showing at least three files.
+- [x] 7.6 Create `src/test-helpers/createTestTransport.ts` that emits the same event sequence as the real `claude-cli-transport`. Verify by a chat test using the helper to assert against a multi-message stream.
+- [x] 7.7 Migrate at least two existing tests to use the shared fixtures. Verify by `grep -rn "from \"@/test-helpers/fixtures" src/stores src/components` showing at least two import sites.
 
 ## 8. Verification
 

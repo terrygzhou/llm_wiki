@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Label } from "@/components/ui/label"
-import type { CloseBehavior } from "@/stores/wiki-store"
+import type { CloseBehavior } from "@/stores/wiki-config-store"
 import type { SettingsDraft, DraftSetter } from "../settings-types"
 
 interface Props {

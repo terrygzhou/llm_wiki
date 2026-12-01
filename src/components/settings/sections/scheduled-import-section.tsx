@@ -6,7 +6,10 @@ import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Folder, Play, RefreshCw } from "lucide-react"
 import type { SettingsDraft, DraftSetter } from "../settings-types"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import {
   isProjectManagedScheduledImportPath,
   resolveImportPath,
@@ -20,8 +23,8 @@ interface Props {
 
 export function ScheduledImportSection({ draft, setDraft }: Props) {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const scheduledImportConfig = useWikiStore((s) => s.scheduledImportConfig)
+  const project = useWikiFilesStore((s) => s.project)
+  const scheduledImportConfig = useWikiConfigStore((s) => s.scheduledImportConfig)
   const [isScanning, setIsScanning] = useState(false)
 
   const handleSelectDirectory = async () => {

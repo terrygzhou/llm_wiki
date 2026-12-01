@@ -75,7 +75,9 @@ import {
 import { autoIngest } from "./ingest"
 import { deleteFile, readFile, writeFile } from "@/commands/fs"
 import { sweepResolvedReviews } from "./sweep-reviews"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 const mockAutoIngest = vi.mocked(autoIngest)
 const mockReadFile = vi.mocked(readFile)
@@ -111,7 +113,7 @@ beforeEach(async () => {
   mockWriteFile.mockResolvedValue(undefined as unknown as void)
 
   // Default: a valid LLM config so processNext doesn't reject.
-  useWikiStore.getState().setLlmConfig({
+  useWikiConfigStore.getState().setLlmConfig({
     provider: "openai",
     apiKey: "test-key",
     model: "gpt-4",
@@ -912,8 +914,7 @@ describe("ingest-queue — restoreQueue", () => {
   })
 
   it("keeps restored tasks pending when the ingest model is not configured", async () => {
-    const { useWikiStore } = await import("@/stores/wiki-store")
-    useWikiStore.getState().setLlmConfig({
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "",
       model: "",
@@ -949,7 +950,7 @@ describe("ingest-queue — restoreQueue", () => {
     expect(getQueueSummary().blockedOnLlmConfig).toBe(true)
     expect(mockAutoIngest).not.toHaveBeenCalled()
 
-    useWikiStore.getState().setLlmConfig({
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "configured",
       model: "model",

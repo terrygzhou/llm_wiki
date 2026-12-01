@@ -1,17 +1,28 @@
 import { useEffect, useState } from "react"
-import { useWikiStore } from "@/stores/wiki-store"
-import { ChatPanel } from "@/components/chat/chat-panel"
-import { SettingsView } from "@/components/settings/settings-view"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { SkillsSection } from "@/components/settings/sections/skills-section"
 import { SourcesView } from "@/components/sources/sources-view"
 import { ReviewView } from "@/components/review/review-view"
 import { LintView } from "@/components/lint/lint-view"
 import { SearchView } from "@/components/search/search-view"
-import { GraphView } from "@/components/graph/graph-view"
+import { lazyViewNode, type LazyViewRegistry } from "./lazy-views"
 import { PreviewPanel } from "./preview-panel"
 
-export function ContentArea() {
-  const activeView = useWikiStore((s) => s.activeView)
+/**
+ * Heavy views (chat panel with its markdown/mermaid renderers, settings with
+ * all its sections, and the sigma/cytoscape graph view) are lazy-loaded by
+ * `src/App.tsx` and injected via the `lazyViews` prop. Each is rendered
+ * through `lazyViewNode` so it gets a named `<Suspense>` fallback plus a
+ * per-chunk error boundary with a retry action.
+ */
+export function ContentArea({
+  lazyViews,
+}: {
+  lazyViews: LazyViewRegistry
+}) {
+  const activeView = useWikiFilesStore((s) => s.activeView)
 
   // Keep SourcesView mounted after its first visit. Opening a source uses the
   // full-width wiki preview, and unmounting the source tree here would discard
@@ -31,26 +42,30 @@ export function ContentArea() {
         <div className={activeView === "sources" ? "h-full" : "hidden"}>
           <SourcesView />
         </div>
-        {activeView !== "sources" && <ActiveContent activeView={activeView} />}
+        {activeView !== "sources" && (
+          <ActiveContent activeView={activeView} lazyViews={lazyViews} />
+        )}
       </>
     )
   }
 
-  return <ActiveContent activeView={activeView} />
+  return <ActiveContent activeView={activeView} lazyViews={lazyViews} />
 }
 
 function ActiveContent({
   activeView,
+  lazyViews,
 }: {
-  activeView: ReturnType<typeof useWikiStore.getState>["activeView"]
+  activeView: ReturnType<typeof useWikiFilesStore.getState>["activeView"]
+  lazyViews: LazyViewRegistry
 }) {
   switch (activeView) {
     case "chat":
-      return <ChatPanel />
+      return lazyViewNode(lazyViews.chat, "Chat")
     case "wiki":
       return <PreviewPanel />
     case "settings":
-      return <SettingsView />
+      return lazyViewNode(lazyViews.settings, "Settings")
     case "skills":
       return <SkillsView />
     case "sources":
@@ -62,7 +77,7 @@ function ActiveContent({
     case "search":
       return <SearchView />
     case "graph":
-      return <GraphView />
+      return lazyViewNode(lazyViews.graph, "Graph")
     default:
       return <PreviewPanel />
   }

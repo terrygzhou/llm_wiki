@@ -8,7 +8,10 @@ import {
 import { useTranslation } from "react-i18next"
 import { useAppDialog } from "@/stores/app-dialog-store"
 import { useActivityStore, type ActivityItem } from "@/stores/activity-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useFileSyncStore } from "@/stores/file-sync-store"
 import { normalizePath, getFileName, isAbsolutePath } from "@/lib/utils/path-utils"
 import {
@@ -82,7 +85,7 @@ export function ActivityPanel() {
   const appDialog = useAppDialog()
   const items = useActivityStore((s) => s.items)
   const clearDone = useActivityStore((s) => s.clearDone)
-  const project = useWikiStore((s) => s.project)
+  const project = useWikiFilesStore((s) => s.project)
   const fileSyncTasks = useFileSyncStore((s) => s.tasks)
   const setFileSyncTasks = useFileSyncStore((s) => s.setTasks)
   const fileSyncError = useFileSyncStore((s) => s.lastError)
@@ -194,7 +197,7 @@ export function ActivityPanel() {
 
   const handleFileSyncRescan = useCallback(() => {
     if (!project) return
-    rescanProjectFiles(project.id, normalizePath(project.path), useWikiStore.getState().sourceWatchConfig)
+    rescanProjectFiles(project.id, normalizePath(project.path), useWikiConfigStore.getState().sourceWatchConfig)
       .then((result) => {
         setFileSyncTasks(result.queue.tasks)
         useFileSyncStore.getState().setLastError(null)
@@ -587,8 +590,8 @@ function FileSyncRow({ task, onRetry, onIgnore }: { task: FileChangeTask; onRetr
 
 function ActivityRow({ item, onCancel }: { item: ActivityItem; onCancel?: () => void }) {
   const { t } = useTranslation()
-  const openPathInPreview = useWikiStore((s) => s.openPathInPreview)
-  const project = useWikiStore((s) => s.project)
+  const openPathInPreview = useWikiFilesStore((s) => s.openPathInPreview)
+  const project = useWikiFilesStore((s) => s.project)
 
   function handleFileClick(filePath: string) {
     if (!project) return

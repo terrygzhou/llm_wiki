@@ -45,7 +45,9 @@ import {
   getQueue,
 } from "./ingest-queue"
 import { autoIngest } from "./ingest"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 const mockAutoIngest = vi.mocked(autoIngest)
 
@@ -61,7 +63,7 @@ beforeEach(async () => {
   tmp = await createTempProject("ingestqueue")
   pathByIdRef.map = { [TEST_ID_A]: tmp.path }
 
-  useWikiStore.getState().setLlmConfig({
+  useWikiConfigStore.getState().setLlmConfig({
     provider: "openai",
     apiKey: "k",
     model: "m",

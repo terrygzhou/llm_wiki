@@ -1,6 +1,8 @@
 import { useState, useCallback, useMemo, useEffect } from "react"
 import { Search, FileText, ImageIcon, X, ArrowUpRight } from "lucide-react"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { readFile } from "@/commands/fs"
 import { searchWiki, tokenizeQuery, type SearchResult, type ImageRef } from "@/lib/utils/search"
 import { useTranslation } from "react-i18next"
@@ -27,9 +29,9 @@ interface ImageHit extends ImageRef {
 
 export function SearchView() {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const openFileInPreview = useWikiStore((s) => s.openFileInPreview)
-  const setPendingScrollImageSrc = useWikiStore((s) => s.setPendingScrollImageSrc)
+  const project = useWikiFilesStore((s) => s.project)
+  const openFileInPreview = useWikiFilesStore((s) => s.openFileInPreview)
+  const setPendingScrollImageSrc = useWikiFilesStore((s) => s.setPendingScrollImageSrc)
 
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<SearchResult[]>([])
@@ -442,7 +444,7 @@ function ImageHitCard({
   onClick: () => void
 }) {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
+  const project = useWikiFilesStore((s) => s.project)
   const projectPath = project?.path ?? null
   // Same resolver the markdown preview uses — handles absolute
   // filesystem paths (which our extractor emits) AND wiki-relative

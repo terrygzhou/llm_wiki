@@ -15,7 +15,7 @@ import {
 } from "@/lib/embed/dedup_embedding"
 import { loadEmbeddingConfig } from "@/lib/utils/project-store"
 import { normalizePath } from "@/lib/utils/path-utils"
-import type { EmbeddingConfig, LlmConfig } from "@/stores/wiki-store"
+import type { EmbeddingConfig, LlmConfig } from "@/stores/wiki-config-store"
 import type { FileNode } from "@/types/wiki"
 
 /**
@@ -54,10 +54,10 @@ import {
   extractEntitySummary,
   mergeDuplicateGroup,
   rewriteIndexMd,
-  type DedupLlmCall,
-  type DuplicateGroup,
-  type EntitySummary,
-  type MergeResult,
+  DedupLlmCall,
+  DuplicateGroup,
+  EntitySummary,
+  MergeResult,
 } from "./dedup"
 import { loadNotDuplicates } from "./dedup-storage"
 import { resolveIngestReasoning } from "@/lib/chat/reasoning-capabilities"

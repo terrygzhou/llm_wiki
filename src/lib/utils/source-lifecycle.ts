@@ -9,7 +9,9 @@ import {
   writeFile,
 } from "@/commands/fs"
 import type { WikiProject, FileNode } from "@/types/wiki"
-import type { LlmConfig } from "@/stores/wiki-store"
+
+import { LlmConfig } from "@/stores/wiki-config-store"
+
 import { enqueueBatch } from "@/lib/ingest/ingest-queue"
 import { hasUsableLlm } from "@/lib/chat/has-usable-llm"
 import { getTaskLlmConfig } from "@/lib/chat/llm-task-routing"
@@ -37,8 +39,12 @@ import { collectAllFilesIncludingDot } from "@/lib/utils/sources-tree-delete"
 import { isPathAllowedBySourceWatch, normalizeSourceWatchConfig } from "@/lib/tauri/source-watch-config"
 import { isSensitiveConfigSourceFile } from "@/lib/utils/source-filter"
 import { naturalCompare } from "@/lib/utils/natural-sort"
-import type { SourceWatchConfig } from "@/stores/wiki-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { SourceWatchConfig } from "@/stores/wiki-config-store"
+
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { preprocessSourceFiles } from "@/lib/ingest/source-preprocess"
 import { moveParsedMarkdown, removeParsedMarkdown } from "@/lib/ingest/parsed-source-output"
 
@@ -280,7 +286,7 @@ export async function enqueueSourceIngest(
     }))
   if (files.length === 0) return []
   const parsingConcurrency = options.parsingConcurrency
-    ?? normalizeSourceWatchConfig(useWikiStore.getState().sourceWatchConfig).parsingConcurrency
+    ?? normalizeSourceWatchConfig(useWikiConfigStore.getState().sourceWatchConfig).parsingConcurrency
   await preprocessSourceFiles(files.map((file) => file.sourcePath), parsingConcurrency)
   return enqueueBatch(project.id, files)
 }

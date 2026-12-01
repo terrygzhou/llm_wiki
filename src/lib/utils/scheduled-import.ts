@@ -9,8 +9,13 @@ import {
 } from "@/commands/fs"
 import type { FileNode, WikiProject } from "@/types/wiki"
 import { isAbsolutePath, normalizePath } from "@/lib/utils/path-utils"
-import { useWikiStore } from "@/stores/wiki-store"
-import type { ScheduledImportConfig, SourceWatchConfig } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
+
+import { ScheduledImportConfig, SourceWatchConfig } from "@/stores/wiki-config-store"
+
 import {
   loadScheduledImportConfig,
   loadSourceWatchConfig,
@@ -404,7 +409,7 @@ async function saveImportDb(
 }
 
 function isCurrentProject(projectId: string): boolean {
-  return useWikiStore.getState().project?.id === projectId
+  return useWikiFilesStore.getState().project?.id === projectId
 }
 
 function isCurrentRun(
@@ -458,7 +463,7 @@ export async function scanAndImport(
     const sourceWatchConfig = normalizeSourceWatchConfig(
       options.sourceWatchConfig ??
         (isCurrentProject(project.id)
-          ? useWikiStore.getState().sourceWatchConfig
+          ? useWikiConfigStore.getState().sourceWatchConfig
           : await loadSourceWatchConfig(project.id)),
     )
     const maxFileSizeBytes = sourceWatchConfig.maxFileSizeMb * 1024 * 1024
@@ -549,7 +554,7 @@ export async function scanAndImport(
           ? await enqueueSourceIngest(
               project,
               destPaths,
-              useWikiStore.getState().llmConfig,
+              useWikiConfigStore.getState().llmConfig,
             )
           : await enqueueInactiveProjectBatch(
               project.id,
@@ -591,7 +596,7 @@ export async function scanAndImport(
     }
 
     if (isCurrentProject(project.id) && currentConfig) {
-      useWikiStore.getState().setScheduledImportConfig({
+      useWikiConfigStore.getState().setScheduledImportConfig({
         ...currentConfig,
         lastScan: nextDb.lastScan,
       })

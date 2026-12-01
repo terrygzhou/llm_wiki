@@ -41,7 +41,10 @@ vi.mock("../chat/llm-client", () => ({
 }))
 
 import { sweepResolvedReviews } from "./sweep-reviews"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useReviewStore } from "@/stores/review-store"
 import { useActivityStore } from "@/stores/activity-store"
 
@@ -98,14 +101,14 @@ async function setupScenario(scenario: SweepScenario): Promise<RunContext> {
   })
 
   // Project identity for the sweep's project-identity guard
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "test",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
 
   // LLM config: real key iff the scenario has an LLM response. Otherwise,
@@ -113,7 +116,7 @@ async function setupScenario(scenario: SweepScenario): Promise<RunContext> {
   const llmResponsePath = path.join(FIXTURES_ROOT, scenario.name, "llm-response.txt")
   try {
     currentLlmResponse = await fs.readFile(llmResponsePath, "utf-8")
-    useWikiStore.getState().setLlmConfig({
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "test-key",
       model: "gpt-4",
@@ -124,7 +127,7 @@ async function setupScenario(scenario: SweepScenario): Promise<RunContext> {
   } catch {
     // No llm-response.txt — disable LLM stage
     currentLlmResponse = null
-    useWikiStore.getState().setLlmConfig({
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "",
       model: "",
