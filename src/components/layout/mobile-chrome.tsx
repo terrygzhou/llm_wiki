@@ -4,7 +4,7 @@ import {
   ClipboardList, Sparkles, Settings, MoreHorizontal, Sun, Moon, Monitor,
   ArrowLeftRight, X,
 } from "lucide-react"
-import { useWikiStore } from "@/stores/wiki-store"
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
 import { useChatStore } from "@/stores/chat-store"
 import { useTranslation } from "react-i18next"
 import { applyTheme, loadAndApplyTheme, type AppTheme } from "@/lib/utils/theme"
@@ -36,8 +36,8 @@ function isMoreView(view: NavView): boolean {
 /** Bottom sheet for the secondary views (Search, Graph, Lint, Review, Skills, Settings). */
 function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
-  const activeView = useWikiStore((s) => s.activeView)
-  const setActiveView = useWikiStore((s) => s.setActiveView)
+  const activeView = useWikiFilesStore((s) => s.activeView)
+  const setActiveView = useWikiFilesStore((s) => s.setActiveView)
 
   useEffect(() => {
     if (!open) return
@@ -111,7 +111,7 @@ function ThemeToggle() {
 }
 
 export function MobileTopBar({ onSwitchProject }: { onSwitchProject: () => void }) {
-  const project = useWikiStore((s) => s.project)
+  const project = useWikiFilesStore((s) => s.project)
   const isStreaming = useChatStore((s) => s.isStreaming)
   const { t } = useTranslation()
 
@@ -141,8 +141,8 @@ export function MobileTopBar({ onSwitchProject }: { onSwitchProject: () => void 
 
 export function MobileTabBar() {
   const { t } = useTranslation()
-  const activeView = useWikiStore((s) => s.activeView)
-  const setActiveView = useWikiStore((s) => s.setActiveView)
+  const activeView = useWikiFilesStore((s) => s.activeView)
+  const setActiveView = useWikiFilesStore((s) => s.setActiveView)
   const [moreOpen, setMoreOpen] = useState(false)
   const moreActive = isMoreView(activeView as NavView)
 

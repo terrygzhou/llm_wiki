@@ -204,10 +204,10 @@ function App() {
     if (!import.meta.env.DEV) return
     ;(window as unknown as { __llmwiki_setProject?: (name?: string) => void }).__llmwiki_setProject = (name = "Smoke Project") => {
       const proj = { id: "smoke-project", name, path: "/smoke/project" }
-      useWikiStore.getState().setProject(proj)
+      useWikiFilesStore.getState().setProject(proj)
     }
     ;(window as unknown as { __llmwiki_setView?: (view: string) => void }).__llmwiki_setView = (view: string) => {
-      useWikiStore.getState().setActiveView(view as never)
+      useWikiFilesStore.getState().setActiveView(view as never)
     }
   }, [])
 
