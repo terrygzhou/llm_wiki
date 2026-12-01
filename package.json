@@ -20,6 +20,8 @@
     "build:web": "npm run typecheck && vite build",
     "preview:web": "vite preview",
     "icons": "node scripts/generate-icons.mjs",
+    "test:server": "npm --prefix server test",
+    "test:smoke": "npm --prefix server run test:smoke",
     "lint": "eslint .",
     "lint:components": "eslint src/components/"
   },

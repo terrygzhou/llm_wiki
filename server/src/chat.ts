@@ -8,7 +8,7 @@
 // the tool-calling loop simplified to a single retrieval + LLM pass. This is
 // a documented Type 2 decision (see issue thread); the route surface and the
 // response envelope are unchanged.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs"
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs"
 import { join, dirname } from "node:path"
 import { randomUUID } from "node:crypto"
 import { searchProject, type ProjectSearchResponse } from "./search.js"
@@ -435,4 +435,67 @@ export async function runChat(options: ChatRuntimeOptions, request: AgentChatReq
   }
   emit(sseEvent("done", { sessionId }))
   return response
+}
+
+// ── Session transcript helpers (G11, ADR-003 §2.7) ──────────────────────────
+
+export interface SessionSummary {
+  sessionId: string
+  projectId: string
+  messageCount: number
+  updatedAt: number
+}
+
+export interface SessionTranscript {
+  sessionId: string
+  projectId: string
+  messages: AgentConversationMessage[]
+  updatedAt: number
+}
+
+function sessionsDir(projectPath: string): string {
+  return join(projectPath, ".llm-wiki", "agent-sessions")
+}
+
+export function listSessions(projectPath: string): SessionSummary[] {
+  const dir = sessionsDir(projectPath)
+  if (!existsSync(dir)) return []
+  const out: SessionSummary[] = []
+  for (const file of readdirSync(dir)) {
+    if (!file.endsWith(".json")) continue
+    try {
+      const raw = JSON.parse(readFileSync(join(dir, file), "utf8"))
+      if (!raw || typeof raw !== "object") continue
+      const messages = Array.isArray(raw.messages) ? raw.messages : []
+      out.push({
+        sessionId: typeof raw.sessionId === "string" ? raw.sessionId : file.replace(/\.json$/, ""),
+        projectId: typeof raw.projectId === "string" ? raw.projectId : "",
+        messageCount: messages.length,
+        updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0,
+      })
+    } catch { /* skip corrupt session file */ }
+  }
+  out.sort((a, b) => b.updatedAt - a.updatedAt)
+  return out
+}
+
+export function getSession(projectPath: string, sessionId: string): SessionTranscript | null {
+  const path = join(sessionsDir(projectPath), `${sessionId}.json`)
+  if (!existsSync(path)) return null
+  try {
+    const raw = JSON.parse(readFileSync(path, "utf8"))
+    if (!raw || typeof raw !== "object") return null
+    const messages = Array.isArray(raw.messages) ? raw.messages : []
+    return {
+      sessionId: typeof raw.sessionId === "string" ? raw.sessionId : sessionId,
+      projectId: typeof raw.projectId === "string" ? raw.projectId : "",
+      messages: messages.filter((m: unknown) => {
+        const msg = m as { role?: unknown; content?: unknown }
+        return (msg?.role === "user" || msg?.role === "assistant" || msg?.role === "system") && typeof msg.content === "string"
+      }),
+      updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0,
+    }
+  } catch {
+    return null
+  }
 }

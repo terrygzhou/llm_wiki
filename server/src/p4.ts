@@ -1,0 +1,426 @@
+// P4 routes — server-side storage, file watching (G7), file history (G8),
+// agent session transcript + skills (G11), status (G13), media (G10).
+// ADR-002 §1 / ADR-003 §2.6-2.7.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, unlinkSync, copyFileSync, cpSync, renameSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { join, relative, resolve, basename, extname } from "node:path"
+import { tmpdir } from "node:os"
+import { createHash, randomUUID } from "node:crypto"
+import { listSessions, getSession } from "./chat.js"
+import { listAvailableSkills } from "./skills.js"
+import { readSettings, writeSettings, listFileHistory, restoreFileHistory, getFileHistoryStats, clearFileHistory, recordFileVersion, type FileHistorySettings } from "./history.js"
+import { startWatcher, stopWatcher, rescanProjectFiles, invalidateSnapshotPaths, getChangeQueue, retryTask, ignoreTask, stopAllWatchers, type SourceWatchConfig } from "./watch.js"
+
+export interface ProjectContext {
+  id: string
+  name: string
+  path: string
+}
+
+const MAX_WRITE_BYTES = 2 * 1024 * 1024
+const MAX_BASE64_BYTES = 4 * 1024 * 1024
+
+function normalizeRel(path: string): string {
+  return path.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "")
+}
+
+function safeJoin(root: string, rel: string): string {
+  const normalized = normalizeRel(rel)
+  if (!normalized || normalized.startsWith("../") || normalized === "..") {
+    throw Object.assign(new Error("Invalid path"), { status: 400 })
+  }
+  const target = resolve(root, normalized)
+  const rootReal = resolve(root)
+  if (target !== rootReal && !target.startsWith(rootReal + "/")) {
+    throw Object.assign(new Error("Path escapes the project root"), { status: 400 })
+  }
+  return target
+}
+
+// ── Projects ─────────────────────────────────────────────────────────────────
+
+export function createProject(appStatePath: string | null, name: string, path?: string): { id: string; name: string; path: string } {
+  const target = path ? resolve(path) : resolve(process.env.LLM_WIKI_PROJECTS_DIR ?? join(process.env.HOME ?? ".", ".llm-wiki", "projects", name.replace(/[^a-zA-Z0-9._-]/g, "-")))
+  const id = randomUUID()
+  mkdirSync(join(target, ".llm-wiki"), { recursive: true })
+  writeFileSync(join(target, ".llm-wiki", "project.json"), JSON.stringify({ id, name, createdAt: Date.now() }, null, 2))
+  mkdirSync(join(target, "wiki"), { recursive: true })
+  mkdirSync(join(target, "raw", "sources"), { recursive: true })
+  const appState = readAppState(appStatePath)
+  const registry = (appState.projectRegistry ?? {}) as Record<string, unknown>
+  registry[id] = { name, path: target, createdAt: Date.now() }
+  appState.projectRegistry = registry
+  appState.currentProjectPath = target
+  writeAppState(appStatePath, appState)
+  return { id, name, path: target }
+}
+
+export function activateProject(appStatePath: string | null, projectId: string): { id: string; name: string; path: string } | null {
+  const projects = loadProjectsFromState(appStatePath)
+  const project = projects.find((p) => p.id === projectId || p.path === projectId)
+  if (!project) return null
+  const appState = readAppState(appStatePath)
+  appState.currentProjectPath = project.path
+  writeAppState(appStatePath, appState)
+  return project
+}
+
+function readAppState(appStatePath: string | null): Record<string, unknown> {
+  if (!appStatePath) return {}
+  try {
+    const raw = JSON.parse(readFileSync(appStatePath, "utf8"))
+    return raw && typeof raw === "object" ? raw : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeAppState(appStatePath: string | null, state: Record<string, unknown>): void {
+  if (!appStatePath) return
+  mkdirSync(join(appStatePath, ".."), { recursive: true })
+  writeFileSync(appStatePath, JSON.stringify(state, null, 2))
+}
+
+function loadProjectsFromState(appStatePath: string | null): Array<{ id: string; name: string; path: string }> {
+  const state = readAppState(appStatePath)
+  const registry = state.projectRegistry
+  if (!registry || typeof registry !== "object" || Array.isArray(registry)) return []
+  const out: Array<{ id: string; name: string; path: string }> = []
+  for (const [id, value] of Object.entries(registry as Record<string, unknown>)) {
+    const v = value as Record<string, unknown>
+    const path = typeof v?.path === "string" ? v.path : ""
+    if (!path) continue
+    out.push({ id, name: typeof v?.name === "string" && v.name ? v.name : basename(path), path })
+  }
+  return out
+}
+
+// ── Files ────────────────────────────────────────────────────────────────────
+
+export function writeFile(root: string, rel: string, contents: string): { path: string; bytes: number } {
+  const target = safeJoin(root, rel)
+  mkdirSync(join(target, ".."), { recursive: true })
+  writeFileSync(target, contents)
+  return { path: normalizeRel(rel), bytes: Buffer.byteLength(contents) }
+}
+
+export function writeFileBase64(root: string, rel: string, base64: string): { path: string; bytes: number } {
+  const target = safeJoin(root, rel)
+  const buffer = Buffer.from(base64, "base64")
+  if (buffer.length > MAX_BASE64_BYTES) throw Object.assign(new Error("File too large"), { status: 413 })
+  mkdirSync(join(target, ".."), { recursive: true })
+  writeFileSync(target, buffer)
+  return { path: normalizeRel(rel), bytes: buffer.length }
+}
+
+export function writeFileAtomic(root: string, rel: string, contents: string): { path: string; bytes: number } {
+  const target = safeJoin(root, rel)
+  const tmp = `${target}.tmp.${process.pid}.${Date.now()}`
+  mkdirSync(join(target, ".."), { recursive: true })
+  writeFileSync(tmp, contents)
+  renameSync(tmp, target)
+  return { path: normalizeRel(rel), bytes: Buffer.byteLength(contents) }
+}
+
+export function fileExists(root: string, rel: string): boolean {
+  try {
+    return existsSync(safeJoin(root, rel))
+  } catch {
+    return false
+  }
+}
+
+export function fileSize(root: string, rel: string): number {
+  const target = safeJoin(root, rel)
+  if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
+  return statSync(target).size
+}
+
+export function fileMtimeMs(root: string, rel: string): number {
+  const target = safeJoin(root, rel)
+  if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
+  return Math.floor(statSync(target).mtimeMs)
+}
+
+export function fileMd5(root: string, rel: string): string {
+  const target = safeJoin(root, rel)
+  if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
+  return createHash("md5").update(readFileSync(target)).digest("hex")
+}
+
+export function fileBase64(root: string, rel: string): { base64: string; bytes: number } {
+  const target = safeJoin(root, rel)
+  if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
+  const buffer = readFileSync(target)
+  if (buffer.length > MAX_BASE64_BYTES) throw Object.assign(new Error("File too large to return as base64"), { status: 413 })
+  return { base64: buffer.toString("base64"), bytes: buffer.length }
+}
+
+export function listDirectory(root: string, rel: string, includeHidden: boolean, maxDepth: number): Array<{ name: string; path: string; isDir: boolean; size?: number }> {
+  const target = safeJoin(root, rel)
+  if (!existsSync(target)) throw Object.assign(new Error("Directory not found"), { status: 404 })
+  if (!statSync(target).isDirectory()) throw Object.assign(new Error("Not a directory"), { status: 400 })
+  const out: Array<{ name: string; path: string; isDir: boolean; size?: number }> = []
+  const walk = (dir: string, depth: number): void => {
+    if (depth > maxDepth) return
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!includeHidden && entry.name.startsWith(".")) continue
+      const full = join(dir, entry.name)
+      const relPath = relative(root, full).replace(/\\/g, "/")
+      if (entry.isDirectory()) {
+        out.push({ name: entry.name, path: relPath, isDir: true })
+        walk(full, depth + 1)
+      } else if (entry.isFile()) {
+        out.push({ name: entry.name, path: relPath, isDir: false, size: statSync(full).size })
+      }
+    }
+  }
+  walk(target, 0)
+  return out
+}
+
+export function copyFile(root: string, source: string, destination: string): { source: string; destination: string } {
+  const src = safeJoin(root, source)
+  const dst = safeJoin(root, destination)
+  if (!existsSync(src)) throw Object.assign(new Error("Source not found"), { status: 404 })
+  mkdirSync(join(dst, ".."), { recursive: true })
+  copyFileSync(src, dst)
+  return { source: normalizeRel(source), destination: normalizeRel(destination) }
+}
+
+export function copyDirectory(root: string, source: string, destination: string): { source: string; destination: string } {
+  const src = safeJoin(root, source)
+  const dst = safeJoin(root, destination)
+  if (!existsSync(src)) throw Object.assign(new Error("Source not found"), { status: 404 })
+  if (!statSync(src).isDirectory()) throw Object.assign(new Error("Source is not a directory"), { status: 400 })
+  mkdirSync(join(dst, ".."), { recursive: true })
+  cpSync(src, dst, { recursive: true })
+  return { source: normalizeRel(source), destination: normalizeRel(destination) }
+}
+
+export function deleteFile(root: string, rel: string): { path: string } {
+  const target = safeJoin(root, rel)
+  if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
+  unlinkSync(target)
+  return { path: normalizeRel(rel) }
+}
+
+export function createDirectory(root: string, rel: string): { path: string } {
+  const target = safeJoin(root, rel)
+  mkdirSync(target, { recursive: true })
+  return { path: normalizeRel(rel) }
+}
+
+export function applyTextSelectionEdit(root: string, filePath: string, prefix: string, selectedText: string, suffix: string, replacement: string): { path: string; content: string } {
+  const target = safeJoin(root, filePath)
+  const content = readFileSync(target, "utf8")
+  const idx = content.indexOf(selectedText)
+  if (idx === -1) throw Object.assign(new Error("Selected text not found in file"), { status: 409 })
+  const before = content.slice(0, idx)
+  const after = content.slice(idx + selectedText.length)
+  const expectedPrefix = before.slice(-prefix.length)
+  const expectedSuffix = after.slice(0, suffix.length)
+  if (expectedPrefix !== prefix || expectedSuffix !== suffix) {
+    throw Object.assign(new Error("Selection context mismatch"), { status: 409 })
+  }
+  const next = before + replacement + after
+  writeFileSync(target, next)
+  return { path: normalizeRel(filePath), content: next }
+}
+
+export function createMissingWikiPage(root: string, title: string, content: string): { path: string; created: boolean } {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "page"
+  const rel = `wiki/${slug}.md`
+  const target = safeJoin(root, rel)
+  if (existsSync(target)) return { path: rel, created: false }
+  mkdirSync(join(target, ".."), { recursive: true })
+  const body = content.trim() ? content : `# ${title}\n`
+  writeFileSync(target, body)
+  return { path: rel, created: true }
+}
+
+// ── Preprocess (G9) ──────────────────────────────────────────────────────────
+
+export function preprocessFile(root: string, rel: string): { path: string; text: string; bytes: number } {
+  const target = safeJoin(root, rel)
+  if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
+  const stat = statSync(target)
+  if (stat.size > 50 * 1024 * 1024) throw Object.assign(new Error("File too large to preprocess"), { status: 413 })
+  const ext = extname(rel).toLowerCase()
+  if (ext === ".md" || ext === ".mdx" || ext === ".txt" || ext === ".org" || ext === ".csv" || ext === ".html" || ext === ".htm") {
+    const text = readFileSync(target, "utf8")
+    return { path: normalizeRel(rel), text, bytes: stat.size }
+  }
+  // Binary/Office/PDF: the web service does not run pdfium (ADR-001 §Decision 6).
+  // Return the file metadata so the client can fall back to pdf.js / docx.js.
+  return { path: normalizeRel(rel), text: "", bytes: stat.size }
+}
+
+// ── Watch (G7) ───────────────────────────────────────────────────────────────
+
+export function watchProject(root: string, projectId: string, config?: Partial<SourceWatchConfig> | null) {
+  return startWatcher(root, projectId, config)
+}
+
+export function stopProjectWatch(root: string) {
+  stopWatcher(root)
+}
+
+export function rescanProject(root: string, projectId: string, config?: Partial<SourceWatchConfig> | null, watchRootsOnly = false) {
+  return rescanProjectFiles(root, projectId, config, watchRootsOnly)
+}
+
+export function invalidateWatchSnapshot(root: string, paths: string[]) {
+  invalidateSnapshotPaths(root, paths)
+}
+
+export function getWatchQueue(root: string) {
+  return getChangeQueue(root)
+}
+
+export function retryWatchTask(root: string, projectId: string, taskId: string) {
+  return retryTask(root, projectId, taskId)
+}
+
+export function ignoreWatchTask(root: string, projectId: string, taskId: string) {
+  return ignoreTask(root, projectId, taskId)
+}
+
+export function stopAllProjectWatchers() {
+  stopAllWatchers()
+}
+
+// ── History (G8) ─────────────────────────────────────────────────────────────
+
+export function getHistorySettings(root: string): FileHistorySettings {
+  return readSettings(root)
+}
+
+export function setHistorySettings(root: string, settings: Partial<FileHistorySettings>): FileHistorySettings {
+  return writeSettings(root, settings)
+}
+
+export function listHistory(root: string, filePath: string) {
+  return listFileHistory(root, filePath)
+}
+
+export function restoreHistory(root: string, filePath: string, entryId: string) {
+  return restoreFileHistory(root, filePath, entryId)
+}
+
+export function getHistoryStats(root: string) {
+  return getFileHistoryStats(root)
+}
+
+export function clearHistory(root: string) {
+  clearFileHistory(root)
+}
+
+export function recordHistory(root: string, filePath: string, content: string, author: string, tool: string) {
+  return recordFileVersion(root, filePath, content, author, tool)
+}
+
+// ── Agent (G11) ──────────────────────────────────────────────────────────────
+
+export function listAgentSessions(root: string) {
+  return listSessions(root)
+}
+
+export function getAgentSession(root: string, sessionId: string) {
+  return getSession(root, sessionId)
+}
+
+export function listSkills(root: string) {
+  return listAvailableSkills(root)
+}
+
+// ── Status (G13) ─────────────────────────────────────────────────────────────
+
+export function getStatus(config: { enabled: boolean; allowUnauthenticated: boolean; allowLanAccess: boolean; version: string }, root: string | null) {
+  return {
+    version: config.version,
+    api: {
+      enabled: config.enabled,
+      allowUnauthenticated: config.allowUnauthenticated,
+      allowLanAccess: config.allowLanAccess,
+    },
+    sessions: root ? listSessions(root).length : 0,
+    watchers: root ? 1 : 0,
+  }
+}
+
+// ── Media (G10) ──────────────────────────────────────────────────────────────
+
+export function extractOfficeImages(sourcePath: string, destDir: string, relTo: string, opts: { save?: boolean } = {}): Array<{ name: string; path: string; bytes: number; base64?: string }> {
+  // Office files are ZIP archives; extract embedded media under word/media,
+  // ppt/media, xl/media. This is the server-side port of extract_and_save_office_images_cmd.
+  const save = opts.save !== false
+  const target = resolve(sourcePath)
+  if (!existsSync(target)) throw Object.assign(new Error("Source not found"), { status: 404 })
+  const ext = extname(target).toLowerCase()
+  if (![".docx", ".pptx", ".xlsx"].includes(ext)) {
+    throw Object.assign(new Error("Unsupported Office format (expected .docx/.pptx/.xlsx)"), { status: 400 })
+  }
+  const mediaDir = ext === ".docx" ? "word/media" : ext === ".pptx" ? "ppt/media" : "xl/media"
+  const tmpDir = join(tmpdir(), `llm-wiki-media-${randomUUID()}`)
+  mkdirSync(tmpDir, { recursive: true })
+  try {
+    execFileSync("unzip", ["-o", "-q", target, `${mediaDir}/*`, "-d", tmpDir], { stdio: "ignore" })
+  } catch {
+    // unzip may not be available — fall back to a clear error.
+    throw Object.assign(new Error("unzip is required to extract Office images"), { status: 501 })
+  }
+  const mediaRoot = join(tmpDir, mediaDir)
+  const images: Array<{ name: string; path: string; bytes: number; base64?: string }> = []
+  if (existsSync(mediaRoot)) {
+    for (const file of readdirSync(mediaRoot)) {
+      const full = join(mediaRoot, file)
+      const stat = statSync(full)
+      if (!stat.isFile()) continue
+      const content = readFileSync(full)
+      if (save) {
+        const outDir = resolve(destDir)
+        mkdirSync(outDir, { recursive: true })
+        const outPath = join(outDir, file)
+        writeFileSync(outPath, content)
+        images.push({ name: file, path: relative(resolve(relTo), outPath).replace(/\\/g, "/"), bytes: stat.size })
+      } else {
+        images.push({ name: file, path: file, bytes: stat.size, base64: content.toString("base64") })
+      }
+    }
+  }
+  try { execFileSync("rm", ["-rf", tmpDir], { stdio: "ignore" }) } catch { /* ignore */ }
+  return images
+}
+
+export type { SourceWatchConfig } from "./watch.js"
+
+// ── Related wiki pages (G1) ─────────────────────────────────────────────────
+
+export function findRelatedWikiPages(root: string, sourceName: string): string[] {
+  // Search wiki pages for links to the source file. Mirrors the Rust
+  // find_related_wiki_pages command: scan wiki/*.md for references to the
+  // source name.
+  const wikiDir = join(root, "wiki")
+  if (!existsSync(wikiDir)) return []
+  const needle = sourceName.toLowerCase()
+  const out: string[] = []
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(full)
+        continue
+      }
+      if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".md")) continue
+      try {
+        const content = readFileSync(full, "utf8")
+        if (content.toLowerCase().includes(needle)) {
+          out.push(relative(root, full).replace(/\\/g, "/"))
+        }
+      } catch { /* skip unreadable */ }
+    }
+  }
+  walk(wikiDir)
+  return out.sort()
+}
