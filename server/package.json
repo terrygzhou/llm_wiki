@@ -11,7 +11,9 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/test/*.test.js"
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "test:smoke": "npm run build && node --test dist/test/smoke.test.js",
+    "smoke": "node scripts/smoke.mjs"
   },
   "engines": {
     "node": ">=20"
