@@ -30,11 +30,13 @@ import {
 import { useReviewStore } from "@/stores/review-store"
 import { useLintStore } from "@/stores/lint-store"
 import { useChatStore } from "@/stores/chat-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import type { ReviewItem } from "@/stores/review-store"
 
 function setProjectPath(path: string | null): void {
-  useWikiStore.setState({ project: path ? ({ id: "p", name: "p", path } as never) : null })
+  useWikiFilesStore.setState({ project: path ? ({ id: "p", name: "p", path } as never) : null })
 }
 
 function review(id: string): ReviewItem {

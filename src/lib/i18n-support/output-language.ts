@@ -1,4 +1,6 @@
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { detectLanguage } from "./detect-language"
 import { getLanguagePromptName } from "./language-metadata"
 
@@ -9,7 +11,7 @@ import { getLanguagePromptName } from "./language-metadata"
  * Otherwise (auto), fall back to detecting the language from the given text.
  */
 export function getOutputLanguage(fallbackText: string = ""): string {
-  const configured = useWikiStore.getState().outputLanguage
+  const configured = useWikiConfigStore.getState().outputLanguage
   if (configured && configured !== "auto") {
     return configured
   }

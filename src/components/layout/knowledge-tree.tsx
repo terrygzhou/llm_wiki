@@ -4,7 +4,9 @@ import {
 } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Button } from "@/components/ui/button"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { readFile, listDirectory } from "@/commands/fs"
 import type { FileNode } from "@/types/wiki"
 import { normalizePath } from "@/lib/utils/path-utils"
@@ -47,11 +49,11 @@ function typeConfig(type: string): { icon: typeof FileText; label: string; color
 export function KnowledgeTree() {
   const { t } = useTranslation()
   const appDialog = useAppDialog()
-  const project = useWikiStore((s) => s.project)
-  const selectedFile = useWikiStore((s) => s.selectedFile)
-  const setSelectedFile = useWikiStore((s) => s.setSelectedFile)
-  const openPathInPreview = useWikiStore((s) => s.openPathInPreview)
-  const dataVersion = useWikiStore((s) => s.dataVersion)
+  const project = useWikiFilesStore((s) => s.project)
+  const selectedFile = useWikiFilesStore((s) => s.selectedFile)
+  const setSelectedFile = useWikiFilesStore((s) => s.setSelectedFile)
+  const openPathInPreview = useWikiFilesStore((s) => s.openPathInPreview)
+  const dataVersion = useWikiFilesStore((s) => s.dataVersion)
   const [pages, setPages] = useState<WikiPageInfo[]>([])
   const [selectedSource, setSelectedSource] = useState<string | null>(null)
   const [expandedTypes, setExpandedTypes] = useState<Set<string>>(new Set(["overview", "entity", "concept", "source"]))
@@ -292,9 +294,9 @@ export function KnowledgeTree() {
 
 function RawSourcesSection() {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const openPathInPreview = useWikiStore((s) => s.openPathInPreview)
-  const selectedFile = useWikiStore((s) => s.selectedFile)
+  const project = useWikiFilesStore((s) => s.project)
+  const openPathInPreview = useWikiFilesStore((s) => s.openPathInPreview)
+  const selectedFile = useWikiFilesStore((s) => s.selectedFile)
   const [expanded, setExpanded] = useState(false)
   const [sources, setSources] = useState<FileNode[]>([])
 

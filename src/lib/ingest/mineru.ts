@@ -1,5 +1,5 @@
 import JSZip from "jszip"
-import type { MineruConfig } from "@/stores/wiki-store"
+import type { MineruConfig } from "@/stores/wiki-config-store"
 import { createDirectory, getFileSize, readFileAsBase64, writeFileBase64 } from "@/commands/fs"
 import { getHttpFetch } from "@/lib/tauri/tauri-fetch"
 import { getFileName, normalizePath } from "@/lib/utils/path-utils"

@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
-import type { LlmConfig } from "@/stores/wiki-store"
+
+import { LlmConfig } from "@/stores/wiki-config-store"
+
 
 // Mock streamChat — we don't want real network, we just want to capture
 // the prompt sent to the LLM and simulate a canned response.
@@ -9,7 +11,9 @@ vi.mock("../chat/llm-client", () => ({
 
 import { optimizeResearchTopic } from "./optimize-research-topic"
 import { streamChat } from "../chat/llm-client"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 const mockStreamChat = vi.mocked(streamChat)
 
@@ -34,13 +38,13 @@ function mockStreamChatReturns(text: string) {
 
 beforeEach(() => {
   mockStreamChat.mockReset()
-  useWikiStore.getState().setOutputLanguage("auto")
+  useWikiConfigStore.getState().setOutputLanguage("auto")
   mockStreamChatReturns("TOPIC: Test topic\nQUERY: q1\nQUERY: q2\nQUERY: q3")
 })
 
 describe("optimizeResearchTopic — language directive", () => {
   it("includes MANDATORY OUTPUT LANGUAGE header in the prompt", async () => {
-    useWikiStore.getState().setOutputLanguage("Chinese")
+    useWikiConfigStore.getState().setOutputLanguage("Chinese")
     await optimizeResearchTopic(fakeLlmConfig(), "gap", "desc", "missing-page", "", "")
 
     const prompt = mockStreamChat.mock.calls[0][1][0].content
@@ -48,7 +52,7 @@ describe("optimizeResearchTopic — language directive", () => {
   })
 
   it("honors auto mode by detecting from gap content", async () => {
-    useWikiStore.getState().setOutputLanguage("auto")
+    useWikiConfigStore.getState().setOutputLanguage("auto")
     await optimizeResearchTopic(
       fakeLlmConfig(),
       "注意力机制",
@@ -63,7 +67,7 @@ describe("optimizeResearchTopic — language directive", () => {
   })
 
   it("user setting beats the detected source language", async () => {
-    useWikiStore.getState().setOutputLanguage("English")
+    useWikiConfigStore.getState().setOutputLanguage("English")
     await optimizeResearchTopic(
       fakeLlmConfig(),
       "注意力机制",

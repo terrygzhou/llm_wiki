@@ -10,7 +10,10 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { hasActiveResearchRerun, useResearchStore, type ResearchTask } from "@/stores/research-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { readFile } from "@/commands/fs"
 import { queueResearch, queueResearchBatch } from "@/lib/utils/deep-research"
 import { normalizePath } from "@/lib/utils/path-utils"
@@ -28,9 +31,9 @@ export function ResearchPanel() {
   const tasks = useResearchStore((s) => s.tasks)
   const removeTask = useResearchStore((s) => s.removeTask)
   const setPanelOpen = useResearchStore((s) => s.setPanelOpen)
-  const project = useWikiStore((s) => s.project)
-  const llmConfig = useWikiStore((s) => s.llmConfig)
-  const searchApiConfig = useWikiStore((s) => s.searchApiConfig)
+  const project = useWikiFilesStore((s) => s.project)
+  const llmConfig = useWikiConfigStore((s) => s.llmConfig)
+  const searchApiConfig = useWikiConfigStore((s) => s.searchApiConfig)
   const [inputValue, setInputValue] = useState("")
 
   const running = tasks.filter((t) => ["searching", "synthesizing", "saving"].includes(t.status))
@@ -261,8 +264,8 @@ function ResearchTaskCard({
   const [expanded, setExpanded] = useState(
     task.status === "synthesizing" || task.status === "searching"
   )
-  const openFileInPreview = useWikiStore((s) => s.openFileInPreview)
-  const project = useWikiStore((s) => s.project)
+  const openFileInPreview = useWikiFilesStore((s) => s.openFileInPreview)
+  const project = useWikiFilesStore((s) => s.project)
 
   const statusIcon = {
     queued: <div className="h-3 w-3 rounded-full border-2 border-muted-foreground" />,

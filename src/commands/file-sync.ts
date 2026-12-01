@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
-import type { SourceWatchConfig } from "@/stores/wiki-store"
+import type { SourceWatchConfig } from "@/stores/wiki-config-store"
 import { normalizeSourceWatchConfig } from "@/lib/tauri/source-watch-config"
 
 export type FileChangeKind = "created" | "modified" | "deleted"

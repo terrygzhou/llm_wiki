@@ -5,7 +5,10 @@ import { invoke } from "@tauri-apps/api/core"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { useWikiStore, type LlmConfig, type ProviderOverride, type ReasoningConfig, type ReasoningMode } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore , type ProviderOverride, type ReasoningConfig, type LlmConfig, type ReasoningMode} from "@/stores/wiki-config-store"
+
 import { availableLlmPresets, findLlmPreset, type LlmPreset } from "../llm-presets"
 import { ContextSizeSelector } from "../context-size-selector"
 import { disabledLlmConfig, resolveConfig } from "../preset-resolver"
@@ -38,20 +41,20 @@ export function parseLlmHeadersText(text: string): Record<string, string> {
 
 export function LlmProviderSection() {
   const { t } = useTranslation()
-  const providerConfigs = useWikiStore((s) => s.providerConfigs)
-  const setProviderConfigs = useWikiStore((s) => s.setProviderConfigs)
-  const customLlmPresets = useWikiStore((s) => s.customLlmPresets)
-  const setCustomLlmPresets = useWikiStore((s) => s.setCustomLlmPresets)
-  const activePresetId = useWikiStore((s) => s.activePresetId)
-  const setActivePresetId = useWikiStore((s) => s.setActivePresetId)
-  const setLlmConfig = useWikiStore((s) => s.setLlmConfig)
-  const globalLlmConfig = useWikiStore((s) => s.globalLlmConfig)
-  const setGlobalLlmConfig = useWikiStore((s) => s.setGlobalLlmConfig)
-  const project = useWikiStore((s) => s.project)
-  const projectLlmOverride = useWikiStore((s) => s.projectLlmOverride)
-  const setProjectLlmOverride = useWikiStore((s) => s.setProjectLlmOverride)
-  const taskModelRouting = useWikiStore((s) => s.taskModelRouting)
-  const setTaskModelRouting = useWikiStore((s) => s.setTaskModelRouting)
+  const providerConfigs = useWikiConfigStore((s) => s.providerConfigs)
+  const setProviderConfigs = useWikiConfigStore((s) => s.setProviderConfigs)
+  const customLlmPresets = useWikiConfigStore((s) => s.customLlmPresets)
+  const setCustomLlmPresets = useWikiConfigStore((s) => s.setCustomLlmPresets)
+  const activePresetId = useWikiConfigStore((s) => s.activePresetId)
+  const setActivePresetId = useWikiConfigStore((s) => s.setActivePresetId)
+  const setLlmConfig = useWikiConfigStore((s) => s.setLlmConfig)
+  const globalLlmConfig = useWikiConfigStore((s) => s.globalLlmConfig)
+  const setGlobalLlmConfig = useWikiConfigStore((s) => s.setGlobalLlmConfig)
+  const project = useWikiFilesStore((s) => s.project)
+  const projectLlmOverride = useWikiConfigStore((s) => s.projectLlmOverride)
+  const setProjectLlmOverride = useWikiConfigStore((s) => s.setProjectLlmOverride)
+  const taskModelRouting = useWikiConfigStore((s) => s.taskModelRouting)
+  const setTaskModelRouting = useWikiConfigStore((s) => s.setTaskModelRouting)
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [savedId, setSavedId] = useState<string | null>(null)
@@ -90,7 +93,7 @@ export function LlmProviderSection() {
   }
 
   function updateOverride(id: string, patch: ProviderOverride) {
-    const currentConfigs = useWikiStore.getState().providerConfigs
+    const currentConfigs = useWikiConfigStore.getState().providerConfigs
     const merged: ProviderOverride = { ...(currentConfigs[id] ?? {}), ...patch }
     const next = { ...currentConfigs, [id]: merged }
     setProviderConfigs(next)
@@ -109,7 +112,7 @@ export function LlmProviderSection() {
   }
 
   function toggleActive(id: string) {
-    const state = useWikiStore.getState()
+    const state = useWikiConfigStore.getState()
     const next = id === state.activePresetId ? null : id
     setActivePresetId(next)
     persist(state.providerConfigs, next).catch(() => {})
@@ -126,7 +129,7 @@ export function LlmProviderSection() {
   }
 
   async function addCustomPreset() {
-    const current = useWikiStore.getState().customLlmPresets
+    const current = useWikiConfigStore.getState().customLlmPresets
     if (current.length >= 50) return
     const id = `custom-${crypto.randomUUID()}`
     const next = [...current, {
@@ -144,7 +147,7 @@ export function LlmProviderSection() {
   async function renameCustomPreset(id: string, label: string) {
     const trimmed = label.trim()
     if (!trimmed) return
-    const next = useWikiStore.getState().customLlmPresets
+    const next = useWikiConfigStore.getState().customLlmPresets
       .map((preset) => preset.id === id ? { ...preset, label: trimmed.slice(0, 80) } : preset)
     setCustomLlmPresets(next)
     const { saveCustomLlmPresets } = await import("@/lib/utils/project-store")
@@ -152,7 +155,7 @@ export function LlmProviderSection() {
   }
 
   async function deleteCustomPreset(id: string) {
-    const state = useWikiStore.getState()
+    const state = useWikiConfigStore.getState()
     if (state.activePresetId === id) return
     const nextPresets = state.customLlmPresets.filter((preset) => preset.id !== id)
     const { [id]: _removed, ...nextConfigs } = state.providerConfigs
@@ -179,7 +182,7 @@ export function LlmProviderSection() {
     // Read the latest snapshot synchronously. Multiple input events can arrive
     // before React re-renders this closure; using the captured value would
     // discard fields changed by the preceding event.
-    const state = useWikiStore.getState()
+    const state = useWikiConfigStore.getState()
     const current = state.projectLlmOverride
     const draft = { ...current, ...patch }
     const resolved = resolveProjectLlmConfig(
@@ -400,7 +403,7 @@ function PresetRow({
     preset.provider !== "codex-cli"
 
   const resolvedConfig = useMemo(
-    () => resolveConfig(preset, ov, useWikiStore.getState().globalLlmConfig),
+    () => resolveConfig(preset, ov, useWikiConfigStore.getState().globalLlmConfig),
     [apiKey, apiMode, azureApiVersion, azureModelFamily, baseUrl, context, model, preset, reasoning, ov],
   )
 

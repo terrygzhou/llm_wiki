@@ -1,13 +1,11 @@
 import { findLlmPreset } from "@/components/settings/llm-presets"
 import { resolveConfig } from "@/components/settings/preset-resolver"
-import type {
-  LlmConfig,
-  ProjectLlmOverride,
-  CustomLlmPreset,
-  ProviderConfigs,
-  TaskModelRoutingConfig,
-} from "@/stores/wiki-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { LlmConfig, ProjectLlmOverride, CustomLlmPreset, ProviderConfigs, TaskModelRoutingConfig } from "@/stores/wiki-config-store"
+
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 export type LlmTaskKind = "chat" | "ingest"
 
@@ -61,7 +59,7 @@ export function resolveTaskLlmConfig(
 
 /** Resolve against one atomic Zustand snapshot for imperative/background code. */
 export function getTaskLlmConfig(task: LlmTaskKind, fallback?: LlmConfig): LlmConfig {
-  const state = useWikiStore.getState()
+  const state = useWikiConfigStore.getState()
   return resolveTaskLlmConfig(
     task,
     fallback ?? state.llmConfig,

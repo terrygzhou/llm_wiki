@@ -1,5 +1,7 @@
 import { listDirectory } from "@/commands/fs"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { normalizePath } from "@/lib/utils/path-utils"
 import { filterRawSourceTree } from "@/lib/utils/source-filter"
 import type { FileNode } from "@/types/wiki"
@@ -32,7 +34,7 @@ async function listDirectoryWithRetry(
 }
 
 function isStillCurrentProject(projectId: string | undefined, projectPath: string): boolean {
-  const current = useWikiStore.getState().project
+  const current = useWikiFilesStore.getState().project
   if (!current) return false
   if (projectId && current.id !== projectId) return false
   return normalizePath(current.path) === projectPath
@@ -54,23 +56,23 @@ export async function refreshProjectFileTree(
   options: RefreshProjectFileTreeOptions = {},
 ): Promise<void> {
   const normalizedProjectPath = normalizePath(projectPath)
-  const currentProjectId = options.projectId ?? useWikiStore.getState().project?.id
+  const currentProjectId = options.projectId ?? useWikiFilesStore.getState().project?.id
   const refreshDisplayTree = options.refreshDisplayTree ?? true
   const refreshPathIndex = options.refreshPathIndex ?? true
 
   if (options.clearDisplayTreeFirst && isStillCurrentProject(currentProjectId, normalizedProjectPath)) {
-    useWikiStore.getState().setFileTree([], { syncPathIndex: false })
+    useWikiFilesStore.getState().setFileTree([], { syncPathIndex: false })
   }
 
   if (refreshDisplayTree) {
     try {
       const shallowTree = await listDirectoryWithRetry(normalizedProjectPath, { maxDepth: 2 }, 3)
       if (isStillCurrentProject(currentProjectId, normalizedProjectPath)) {
-        const currentTree = useWikiStore.getState().fileTree
+        const currentTree = useWikiFilesStore.getState().fileTree
         const displayTree = options.clearDisplayTreeFirst
           ? shallowTree
           : mergeLoadedDisplayTree(currentTree, shallowTree)
-        useWikiStore.getState().setFileTree(displayTree, { syncPathIndex: false })
+        useWikiFilesStore.getState().setFileTree(displayTree, { syncPathIndex: false })
       }
     } catch (err) {
       console.error("Failed to refresh project file tree:", err)
@@ -97,7 +99,7 @@ export async function refreshProjectFileTree(
     ])
       .then(([fullTree, rawSourcesTree]) => {
         if (!isStillCurrentProject(currentProjectId, normalizedProjectPath)) return
-        useWikiStore
+        useWikiFilesStore
           .getState()
           .setProjectPathIndexFromTree([...fullTree, ...filterRawSourceTree(rawSourcesTree)])
       })
@@ -107,6 +109,6 @@ export async function refreshProjectFileTree(
   }
 
   if (options.bumpDataVersion && isStillCurrentProject(currentProjectId, normalizedProjectPath)) {
-    useWikiStore.getState().bumpDataVersion()
+    useWikiFilesStore.getState().bumpDataVersion()
   }
 }

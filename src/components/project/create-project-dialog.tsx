@@ -14,7 +14,9 @@ import { TemplatePicker } from "@/components/project/template-picker"
 import type { WikiProject } from "@/types/wiki"
 import { normalizePath } from "@/lib/utils/path-utils"
 import { OUTPUT_LANGUAGE_OPTIONS } from "@/lib/i18n-support/output-language-options"
-import { useWikiStore, type OutputLanguage } from "@/stores/wiki-store"
+
+import { useWikiConfigStore , type OutputLanguage} from "@/stores/wiki-config-store"
+
 import { saveOutputLanguage } from "@/lib/utils/project-store"
 
 interface CreateProjectDialogProps {
@@ -60,7 +62,7 @@ export function CreateProjectDialog({ open: isOpen, onOpenChange, onCreated }: C
   const [error, setError] = useState("")
   const [hasInteracted, setHasInteracted] = useState(false)
   const [creating, setCreating] = useState(false)
-  const setOutputLanguage = useWikiStore((s) => s.setOutputLanguage)
+  const setOutputLanguage = useWikiConfigStore((s) => s.setOutputLanguage)
   const formStatus = getCreateProjectFormStatus(name, path, language, error, hasInteracted)
 
   function markEdited() {

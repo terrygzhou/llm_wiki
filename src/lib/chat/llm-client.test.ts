@@ -10,7 +10,7 @@ vi.mock("../tauri/tauri-fetch", async () => {
 })
 
 import { isFetchNetworkError, isReasoningOnlyResponseError, streamChat } from "./llm-client"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 /**
  * Guards for cross-webview error detection. Tauri renders the frontend

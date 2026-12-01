@@ -5,7 +5,10 @@ import { createTempProject, realFs, writeFileRaw } from "@/test-helpers/fs-temp"
 import { useActivityStore } from "@/stores/activity-store"
 import { useChatStore } from "@/stores/chat-store"
 import { useReviewStore } from "@/stores/review-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { sourceSummarySlugFromIdentity } from "../utils/source-identity"
 import { migrateSourcePath } from "../utils/source-lifecycle"
 
@@ -201,13 +204,15 @@ describe("autoIngest source summary paths", () => {
       isStreaming: false,
       streamingContent: "",
     })
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: {
         id: "same-basename-sources",
         name: "same-basename-sources",
         path: tmp.path,
       },
       fileTree: [],
+    })
+    useWikiConfigStore.setState({
       outputLanguage: "auto",
       multimodalConfig: {
         enabled: false,
@@ -268,14 +273,14 @@ describe("autoIngest source summary paths", () => {
     await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )
     await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-b/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-b",
     )
@@ -298,11 +303,11 @@ describe("autoIngest source summary paths", () => {
     if (!tmp) throw new Error("missing temp project")
     const sourcePath = `${tmp.path}/raw/sources/project-a/config.yaml`
     sourceMarkers = ["obsolete wording"]
-    await autoIngest(tmp.path, sourcePath, useWikiStore.getState().llmConfig)
+    await autoIngest(tmp.path, sourcePath, useWikiConfigStore.getState().llmConfig)
 
     await writeFileRaw(sourcePath, "name: corrected\n")
     sourceMarkers = ["corrected wording"]
-    await autoIngest(tmp.path, sourcePath, useWikiStore.getState().llmConfig)
+    await autoIngest(tmp.path, sourcePath, useWikiConfigStore.getState().llmConfig)
 
     const summaryPath = `${tmp.path}/wiki/sources/${sourceSummarySlugFromIdentity("project-a/config.yaml")}.md`
     const content = await fs.readFile(summaryPath, "utf8")
@@ -315,7 +320,7 @@ describe("autoIngest source summary paths", () => {
     if (!tmp) throw new Error("missing temp project")
     sourceMarkers = ["movable summary"]
     const oldSource = `${tmp.path}/raw/sources/project-a/config.yaml`
-    await autoIngest(tmp.path, oldSource, useWikiStore.getState().llmConfig)
+    await autoIngest(tmp.path, oldSource, useWikiConfigStore.getState().llmConfig)
 
     const oldIdentity = "project-a/config.yaml"
     const newIdentity = "archive/config.yaml"
@@ -421,7 +426,7 @@ describe("autoIngest source summary paths", () => {
     await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )
@@ -455,7 +460,7 @@ describe("autoIngest source summary paths", () => {
     await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )
@@ -491,7 +496,7 @@ describe("autoIngest source summary paths", () => {
     await autoIngest(
       tmp.path,
       longSourcePath,
-      { ...useWikiStore.getState().llmConfig, maxContextSize: 20_000 },
+      { ...useWikiConfigStore.getState().llmConfig, maxContextSize: 20_000 },
       undefined,
       "project-a",
     )
@@ -537,7 +542,7 @@ describe("autoIngest source summary paths", () => {
     sourceMarkers = ["long source"]
     failLongChunksOnce = new Set([2])
     const longSourcePath = `${tmp.path}/raw/sources/project-a/resume-report.md`
-    const llmConfig = { ...useWikiStore.getState().llmConfig, maxContextSize: 20_000 }
+    const llmConfig = { ...useWikiConfigStore.getState().llmConfig, maxContextSize: 20_000 }
     await writeFileRaw(
       longSourcePath,
       [
@@ -605,7 +610,7 @@ describe("autoIngest source summary paths", () => {
     await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )
@@ -642,7 +647,7 @@ describe("autoIngest source summary paths", () => {
     await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      { ...useWikiStore.getState().llmConfig, maxContextSize: 128_000 },
+      { ...useWikiConfigStore.getState().llmConfig, maxContextSize: 128_000 },
       undefined,
       "project-a",
     )
@@ -691,7 +696,7 @@ describe("autoIngest source summary paths", () => {
     const written = await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )
@@ -731,7 +736,7 @@ describe("autoIngest source summary paths", () => {
     const written = await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
     )
 
     expect(written).toContain("wiki/goals/outcome.md")
@@ -760,19 +765,19 @@ describe("autoIngest source summary paths", () => {
     await expect(autoIngest(
       tmp.path,
       sourcePath,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
     )).rejects.toThrow("generation reached its output limit")
     await expect(fs.readFile(`${tmp.path}/wiki/goals/preserved.md`, "utf8"))
       .resolves.toContain("# Preserved")
 
     emptyGenerationOnce = true
-    await expect(autoIngest(tmp.path, sourcePath, useWikiStore.getState().llmConfig))
+    await expect(autoIngest(tmp.path, sourcePath, useWikiConfigStore.getState().llmConfig))
       .rejects.toThrow("resume returned no complete wiki file")
     await expect(fs.readdir(`${tmp.path}/.llm-wiki/ingest-generation`))
       .resolves.toHaveLength(1)
 
     confirmResumeCompleteOnce = true
-    await autoIngest(tmp.path, sourcePath, useWikiStore.getState().llmConfig)
+    await autoIngest(tmp.path, sourcePath, useWikiConfigStore.getState().llmConfig)
 
     const generationCalls = mockStreamChat.mock.calls.filter(([, messages]) =>
       String(messages[0]?.content ?? "").includes("## What to generate"),
@@ -805,7 +810,7 @@ describe("autoIngest source summary paths", () => {
     await expect(autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/config.yaml`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )).rejects.toThrow("Ingest incomplete")
@@ -827,7 +832,7 @@ describe("autoIngest source summary paths", () => {
       autoIngest(
         tmp.path,
         `${tmp.path}/raw/sources/project-a/config.yaml`,
-        { ...useWikiStore.getState().llmConfig, maxContextSize: 128_000 },
+        { ...useWikiConfigStore.getState().llmConfig, maxContextSize: 128_000 },
         controller.signal,
         "project-a",
       ),
@@ -838,7 +843,7 @@ describe("autoIngest source summary paths", () => {
     if (!tmp) throw new Error("missing temp project")
     sourceMarkers = ["mineru fallback source"]
     await writeFileRaw(`${tmp.path}/raw/sources/project-a/report.pdf`, "pdf fallback text\n")
-    useWikiStore.setState({
+    useWikiConfigStore.setState({
       mineruConfig: {
         enabled: true,
         token: "mineru-token",
@@ -851,7 +856,7 @@ describe("autoIngest source summary paths", () => {
     const written = await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/report.pdf`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )
@@ -870,7 +875,7 @@ describe("autoIngest source summary paths", () => {
     if (!tmp) throw new Error("missing temp project")
     sourceMarkers = ["local mineru source"]
     await writeFileRaw(`${tmp.path}/raw/sources/project-a/local.pdf`, "pdf fallback text\n")
-    useWikiStore.setState({
+    useWikiConfigStore.setState({
       mineruConfig: {
         enabled: true,
         backend: "local",
@@ -886,7 +891,7 @@ describe("autoIngest source summary paths", () => {
     await autoIngest(
       tmp.path,
       `${tmp.path}/raw/sources/project-a/local.pdf`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       "project-a",
     )
@@ -897,7 +902,7 @@ describe("autoIngest source summary paths", () => {
   it("does not fall back to built-in PDF extraction when MinerU is cancelled", async () => {
     if (!tmp) throw new Error("missing temp project")
     await writeFileRaw(`${tmp.path}/raw/sources/project-a/cancelled.pdf`, "pdf fallback text\n")
-    useWikiStore.setState({
+    useWikiConfigStore.setState({
       mineruConfig: {
         enabled: true,
         token: "mineru-token",
@@ -912,7 +917,7 @@ describe("autoIngest source summary paths", () => {
       autoIngest(
         tmp.path,
         `${tmp.path}/raw/sources/project-a/cancelled.pdf`,
-        useWikiStore.getState().llmConfig,
+        useWikiConfigStore.getState().llmConfig,
         controller.signal,
         "project-a",
       ),
@@ -960,7 +965,7 @@ describe("autoIngest source summary paths", () => {
 
     const writtenPaths = await executeIngestWrites(
       tmp.path,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
     )
 
     const canonicalSummary = `wiki/sources/${sourceSummarySlugFromIdentity("project-a/config.yaml")}.md`
@@ -982,7 +987,7 @@ describe("autoIngest source summary paths", () => {
     ].join("\n")
     useChatStore.setState({ ingestSource: `${tmp.path}/raw/sources/project-a/config.yaml` })
 
-    const written = await executeIngestWrites(tmp.path, useWikiStore.getState().llmConfig)
+    const written = await executeIngestWrites(tmp.path, useWikiConfigStore.getState().llmConfig)
 
     expect(written).toEqual([])
     await expect(fs.access(path.join(tmp.path, "escape.md"))).rejects.toThrow()
@@ -1001,7 +1006,7 @@ describe("autoIngest source summary paths", () => {
     ].join("\n")
     useChatStore.setState({ ingestSource: null })
 
-    const written = await executeIngestWrites(tmp.path, useWikiStore.getState().llmConfig)
+    const written = await executeIngestWrites(tmp.path, useWikiConfigStore.getState().llmConfig)
 
     expect(written).toHaveLength(1)
     const content = await fs.readFile(written[0], "utf8")

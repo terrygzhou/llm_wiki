@@ -16,7 +16,10 @@ vi.mock("@/commands/fs", () => ({
 }))
 
 import { sweepResolvedReviews } from "./sweep-reviews"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useReviewStore, type ReviewItem } from "@/stores/review-store"
 import { listDirectory, readFile } from "@/commands/fs"
 import type { FileNode } from "@/types/wiki"
@@ -45,16 +48,16 @@ function addPending(items: Array<Partial<ReviewItem>>) {
 }
 
 function setProject(path: string) {
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "p",
       path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig({
+  useWikiConfigStore.getState().setLlmConfig({
     provider: "openai",
     apiKey: "k",
     model: "m",
@@ -66,7 +69,7 @@ function setProject(path: string) {
 
 /** Clear the API key so the LLM stage short-circuits without a call. */
 function disableLlm() {
-  useWikiStore.setState({
+  useWikiConfigStore.setState({
     llmConfig: {
       provider: "openai",
       apiKey: "",
@@ -144,7 +147,7 @@ describe("sweep race — project-identity guard", () => {
     await flushMicrotasks(3)
 
     // Switch project BEFORE buildWikiIndex resolves
-    useWikiStore.setState({ project: null })
+    useWikiFilesStore.setState({ project: null })
 
     // Now let buildWikiIndex finish; the post-await identity guard should bail
     listDirDeferred.resolve([])
@@ -344,7 +347,7 @@ describe("sweep — empty / no-op cases", () => {
 
   it("returns 0 when LLM is not configured", async () => {
     setProject("/project")
-    useWikiStore.setState({
+    useWikiConfigStore.setState({
       llmConfig: {
         provider: "openai",
         apiKey: "",

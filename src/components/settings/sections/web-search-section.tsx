@@ -3,14 +3,9 @@ import { ChevronDown, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  useWikiStore,
-  type AnyTxtConfig,
-  type DeepResearchSource,
-  type SearchApiConfig,
-  type SearchProvider,
-  type SearchProviderOverride,
-} from "@/stores/wiki-store"
+
+import { useWikiConfigStore , type SearchApiConfig, type SearchProvider, type SearchProviderOverride, type DeepResearchSource, type AnyTxtConfig} from "@/stores/wiki-config-store"
+
 import { normalizeAnyTxtConfig } from "@/lib/utils/anytxt-search"
 import {
   SEARXNG_CATEGORY_OPTIONS,
@@ -73,8 +68,8 @@ const SEARCH_PROVIDERS = [
 
 export function WebSearchSection() {
   const { t } = useTranslation()
-  const searchApiConfig = useWikiStore((s) => s.searchApiConfig)
-  const setSearchApiConfig = useWikiStore((s) => s.setSearchApiConfig)
+  const searchApiConfig = useWikiConfigStore((s) => s.searchApiConfig)
+  const setSearchApiConfig = useWikiConfigStore((s) => s.setSearchApiConfig)
   const resolvedConfig = resolveSearchConfig(searchApiConfig)
   const anyTxtConfig = normalizeAnyTxtConfig(resolvedConfig.anyTxt)
   const anyTxtFilterDir = resolvedConfig.anyTxt?.filterDir ?? ""

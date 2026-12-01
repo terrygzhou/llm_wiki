@@ -37,7 +37,10 @@ vi.mock("../chat/llm-client", () => ({
 }))
 
 import { autoIngest } from "./ingest"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useReviewStore } from "@/stores/review-store"
 import { useActivityStore } from "@/stores/activity-store"
 import { useChatStore } from "@/stores/chat-store"
@@ -86,16 +89,16 @@ async function setup(scenario: IngestScenario): Promise<Ctx> {
   const initialWikiDir = path.join(FIXTURES_ROOT, scenario.name, "initial-wiki")
   await copyDir(initialWikiDir, tmp.path)
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "t",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig({
+  useWikiConfigStore.getState().setLlmConfig({
     provider: "openai",
     apiKey: "test-key",
     model: "gpt-4",
@@ -196,7 +199,7 @@ describe("ingest scenarios (fixture-driven)", () => {
       await autoIngest(
         ctx.tmp.path,
         sourceFullPath,
-        useWikiStore.getState().llmConfig,
+        useWikiConfigStore.getState().llmConfig,
       )
 
       await assertOutcome(scenario, ctx.tmp.path)
@@ -214,7 +217,7 @@ describe("ingest scenarios (fixture-driven)", () => {
     const written = await autoIngest(
       ctx.tmp.path,
       sourceFullPath,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       undefined,
       (relativePath) => {
@@ -246,14 +249,14 @@ describe("ingest scenarios (fixture-driven)", () => {
     const firstWritten = await autoIngest(
       ctx.tmp.path,
       sourceFullPath,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
     )
     let commitCalls = 0
 
     const cachedWritten = await autoIngest(
       ctx.tmp.path,
       sourceFullPath,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
       undefined,
       undefined,
       undefined,
@@ -277,8 +280,8 @@ describe("ingest scenarios (fixture-driven)", () => {
     const sourceFullPath = path.join(ctx.tmp.path, scenario.source.path)
 
     const [firstWritten, secondWritten] = await Promise.all([
-      autoIngest(ctx.tmp.path, sourceFullPath, useWikiStore.getState().llmConfig),
-      autoIngest(ctx.tmp.path, sourceFullPath, useWikiStore.getState().llmConfig),
+      autoIngest(ctx.tmp.path, sourceFullPath, useWikiConfigStore.getState().llmConfig),
+      autoIngest(ctx.tmp.path, sourceFullPath, useWikiConfigStore.getState().llmConfig),
     ])
 
     expect(streamCallCount).toBe(2)
@@ -309,16 +312,16 @@ describe("ingest scenarios (fixture-driven)", () => {
     await writeFileRaw(`${projectPath}/wiki/overview.md`, "# Overview\n")
     await writeFileRaw(`${projectPath}/raw/sources/schema-routing.md`, "source\n")
 
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: {
         name: "t",
         path: projectPath,
         createdAt: 0,
         purposeText: "",
         fileTree: [],
-      } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+      } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
     })
-    useWikiStore.getState().setLlmConfig({
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "test-key",
       model: "gpt-4",
@@ -359,7 +362,7 @@ describe("ingest scenarios (fixture-driven)", () => {
     const written = await autoIngest(
       projectPath,
       `${projectPath}/raw/sources/schema-routing.md`,
-      useWikiStore.getState().llmConfig,
+      useWikiConfigStore.getState().llmConfig,
     )
 
     expect(written).not.toContain("wiki/concepts/wrong-place.md")
@@ -377,16 +380,16 @@ describe("ingest scenarios (fixture-driven)", () => {
     await writeFileRaw(`${projectPath}/raw/sources/project-a/config.yaml`, "name: project-a\n")
     await writeFileRaw(`${projectPath}/raw/sources/project-b/config.yaml`, "name: project-b\n")
 
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: {
         name: "t",
         path: projectPath,
         createdAt: 0,
         purposeText: "",
         fileTree: [],
-      } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+      } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
     })
-    useWikiStore.getState().setLlmConfig({
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "test-key",
       model: "gpt-4",
@@ -430,7 +433,7 @@ describe("ingest scenarios (fixture-driven)", () => {
       ].join("\n"),
     ]
 
-    const cfg = useWikiStore.getState().llmConfig
+    const cfg = useWikiConfigStore.getState().llmConfig
     const firstWritten = await autoIngest(
       projectPath,
       `${projectPath}/raw/sources/project-a/config.yaml`,
@@ -464,16 +467,16 @@ describe("ingest scenarios (fixture-driven)", () => {
     await writeFileRaw(`${projectPath}/wiki/overview.md`, "# Overview\n")
     await writeFileRaw(`${projectPath}/raw/sources/cancel.md`, "source")
 
-    useWikiStore.setState({
+    useWikiFilesStore.setState({
       project: {
         name: "t",
         path: projectPath,
         createdAt: 0,
         purposeText: "",
         fileTree: [],
-      } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+      } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
     })
-    useWikiStore.getState().setLlmConfig({
+    useWikiConfigStore.getState().setLlmConfig({
       provider: "openai",
       apiKey: "test-key",
       model: "gpt-4",
@@ -511,7 +514,7 @@ describe("ingest scenarios (fixture-driven)", () => {
       autoIngest(
         projectPath,
         `${projectPath}/raw/sources/cancel.md`,
-        useWikiStore.getState().llmConfig,
+        useWikiConfigStore.getState().llmConfig,
         controller.signal,
       ),
     ).rejects.toThrow(/Ingest cancelled/)

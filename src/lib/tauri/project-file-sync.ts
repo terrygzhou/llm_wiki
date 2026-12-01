@@ -8,11 +8,16 @@ import {
   type FileSyncPayload,
 } from "@/commands/file-sync"
 import { useFileSyncStore } from "@/stores/file-sync-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { normalizePath } from "@/lib/utils/path-utils"
 import { wikiPageIdFromPath } from "@/lib/embed/embedding"
 import type { WikiProject } from "@/types/wiki"
-import type { SourceWatchConfig } from "@/stores/wiki-store"
+
+import { SourceWatchConfig } from "@/stores/wiki-config-store"
+
 import type { FileChangeTask } from "@/commands/file-sync"
 import {
   cleanupDeletedWikiPages,
@@ -55,19 +60,19 @@ export async function startProjectFileSync(
   useFileSyncStore.getState().setLastError(null)
 
   unlistenQueue = await listen<FileSyncPayload>("file-sync://queue-updated", (event) => {
-    if (event.payload.projectId !== useWikiStore.getState().project?.id) return
+    if (event.payload.projectId !== useWikiFilesStore.getState().project?.id) return
     useFileSyncStore.getState().setTasks(event.payload.tasks)
   })
 
   unlistenChanged = await listen<FileSyncPayload>("file-sync://changed", (event) => {
-    const current = useWikiStore.getState().project
+    const current = useWikiFilesStore.getState().project
     if (!current || event.payload.projectId !== current.id) return
     scheduleRefreshAfterFileChanges(event.payload.tasks)
   })
 
   try {
     const result = await startProjectFileWatcher(project.id, normalizePath(project.path), activeSourceWatchConfig)
-    if (seq !== startSeq || project.id !== useWikiStore.getState().project?.id) return
+    if (seq !== startSeq || project.id !== useWikiFilesStore.getState().project?.id) return
     const startupChangedTasks = mergeChangeTasks([
       ...result.changedTasks,
       ...pendingChangeTasks.values(),
@@ -184,14 +189,14 @@ export async function rescanProjectFileSync(
   project: WikiProject,
   sourceWatchConfig?: SourceWatchConfig,
 ): Promise<void> {
-  const config = normalizeSourceWatchConfig(sourceWatchConfig ?? useWikiStore.getState().sourceWatchConfig)
+  const config = normalizeSourceWatchConfig(sourceWatchConfig ?? useWikiConfigStore.getState().sourceWatchConfig)
   activeSourceWatchConfig = config
 
   const result = await rescanProjectFiles(project.id, normalizePath(project.path), config)
-  if (useWikiStore.getState().project?.id !== project.id) return
+  if (useWikiFilesStore.getState().project?.id !== project.id) return
   useFileSyncStore.getState().setTasks(result.queue.tasks)
 
-  if (useWikiStore.getState().project?.id !== project.id) return
+  if (useWikiFilesStore.getState().project?.id !== project.id) return
   if (result.changedTasks.length > 0) {
     const paths = [...new Set(result.changedTasks.map((task) => task.path))]
     await processFileChangeBatch(project, paths, result.changedTasks)
@@ -208,7 +213,7 @@ function scheduleRefreshAfterFileChanges(tasks: FileChangeTask[]): void {
   if (refreshTimer) return
   refreshTimer = setTimeout(() => {
     refreshTimer = null
-    const project = useWikiStore.getState().project
+    const project = useWikiFilesStore.getState().project
     if (!project) {
       pendingRefreshPaths.clear()
       pendingChangeTasks.clear()
@@ -313,13 +318,13 @@ async function migrateUnchangedSourceMoves(
 
 async function refreshAfterFileChanges(project: WikiProject, relativePaths: string[]): Promise<void> {
   const pp = normalizePath(project.path)
-  const store = useWikiStore.getState()
+  const filesStore = useWikiFilesStore.getState()
   await refreshProjectFileTree(pp, {
     projectId: project.id,
     bumpDataVersion: true,
   })
 
-  const selected = store.selectedFile ? normalizePath(store.selectedFile) : null
+  const selected = filesStore.selectedFile ? normalizePath(filesStore.selectedFile) : null
   if (!selected) return
 
   const selectedRel = selected.startsWith(`${pp}/`) ? selected.slice(pp.length + 1) : selected
@@ -327,10 +332,10 @@ async function refreshAfterFileChanges(project: WikiProject, relativePaths: stri
 
   try {
     const content = await readFile(selected)
-    useWikiStore.getState().setFileContent(content)
+    useWikiFilesStore.getState().setFileContent(content)
   } catch {
-    useWikiStore.getState().setSelectedFile(null)
-    useWikiStore.getState().setFileContent("")
+    useWikiFilesStore.getState().setSelectedFile(null)
+    useWikiFilesStore.getState().setFileContent("")
   }
 }
 
@@ -355,7 +360,7 @@ async function enqueueRawSourceChanges(
 
   try {
     if (activeProject) {
-      await enqueueSourceIngest(project, paths, useWikiStore.getState().llmConfig, {
+      await enqueueSourceIngest(project, paths, useWikiConfigStore.getState().llmConfig, {
         parsingConcurrency: config.parsingConcurrency,
       })
     } else {

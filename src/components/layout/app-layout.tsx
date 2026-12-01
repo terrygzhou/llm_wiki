@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
 import { IconSidebar } from "./icon-sidebar"
 import { UpdateBanner } from "./update-banner"
@@ -11,6 +13,7 @@ import { MobileTopBar, MobileTabBar } from "./mobile-chrome"
 import { useResearchStore } from "@/stores/research-store"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { getAppLayoutVisibility } from "./app-layout-visibility"
+import type { LazyViewRegistry } from "./lazy-views"
 import { PanelLeftOpen } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -18,12 +21,14 @@ const LEFT_PANEL_COLLAPSED_KEY = "llm-wiki:left-panel-collapsed"
 
 interface AppLayoutProps {
   onSwitchProject: () => void
+  /** Lazy view components (chat, settings, graph) owned by `App.tsx`. */
+  lazyViews: LazyViewRegistry
 }
 
-export function AppLayout({ onSwitchProject }: AppLayoutProps) {
+export function AppLayout({ onSwitchProject, lazyViews }: AppLayoutProps) {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const activeView = useWikiStore((s) => s.activeView)
+  const project = useWikiFilesStore((s) => s.project)
+  const activeView = useWikiFilesStore((s) => s.activeView)
   const researchPanelOpen = useResearchStore((s) => s.panelOpen)
   const [leftWidth, setLeftWidth] = useState(220)
   const [rightWidth, setRightWidth] = useState(400)
@@ -153,7 +158,7 @@ export function AppLayout({ onSwitchProject }: AppLayoutProps) {
           {/* Center: Chat, wiki preview, or tool view */}
           <div className="min-w-0 flex-1 overflow-hidden">
             <ErrorBoundary>
-              <ContentArea />
+              <ContentArea lazyViews={lazyViews} />
             </ErrorBoundary>
           </div>
 

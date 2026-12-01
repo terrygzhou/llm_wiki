@@ -41,7 +41,7 @@ vi.mock("@/commands/fs", () => ({
 }))
 
 import { streamChat } from "./llm-client"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 interface FakeOllamaHandle {
   url: string

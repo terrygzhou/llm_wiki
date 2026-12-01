@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { projectLlmProfile, resolveProjectLlmConfig, resolveTaskLlmConfig } from "./llm-task-routing"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 const fallback: LlmConfig = {
   provider: "openai",

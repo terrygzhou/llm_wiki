@@ -13,7 +13,9 @@
 import { listDirectory, readFile } from "@/commands/fs"
 import { useReviewStore, type ReviewItem } from "@/stores/review-store"
 import { useActivityStore } from "@/stores/activity-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { streamChat } from "@/lib/chat/llm-client"
 import type { FileNode } from "@/types/wiki"
 import { normalizePath } from "@/lib/utils/path-utils"
@@ -325,7 +327,7 @@ async function llmJudgeReviews(
  * the new project's reviews if we kept going.
  */
 function matchesCurrentProject(projectPath: string): boolean {
-  const current = useWikiStore.getState().project?.path
+  const current = useWikiFilesStore.getState().project?.path
   if (!current) return false
   return normalizePath(current) === normalizePath(projectPath)
 }

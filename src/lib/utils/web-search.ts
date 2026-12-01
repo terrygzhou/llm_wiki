@@ -1,11 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
-import type {
-  SearchApiConfig,
-  SearchProvider,
-  SearchProviderConfigs,
-  SearXngCategory,
-  SerpApiEngine,
-} from "@/stores/wiki-store"
+import type { SearchApiConfig, SearchProvider, SearchProviderConfigs, SearXngCategory, SerpApiEngine } from "@/stores/wiki-config-store"
 import { hasConfiguredAnyTxt, normalizeAnyTxtConfig } from "@/lib/utils/anytxt-search"
 
 export interface WebSearchResult {

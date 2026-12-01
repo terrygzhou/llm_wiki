@@ -24,7 +24,10 @@ vi.mock("@/commands/fs", () => realFs)
 
 import { autoIngest } from "./ingest"
 import { sweepResolvedReviews } from "./sweep-reviews"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useReviewStore } from "@/stores/review-store"
 import { useActivityStore } from "@/stores/activity-store"
 import { useChatStore } from "@/stores/chat-store"
@@ -96,16 +99,16 @@ async function setup(): Promise<Ctx> {
     await fs.writeFile(full, content, "utf-8")
   }
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "sweep-chained",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig(
+  useWikiConfigStore.getState().setLlmConfig(
     LLM_PROVIDER === "minimax"
       ? {
           provider: "custom",
@@ -124,7 +127,7 @@ async function setup(): Promise<Ctx> {
           maxContextSize: 110000,
         },
   )
-  useWikiStore.getState().setOutputLanguage("English")
+  useWikiConfigStore.getState().setOutputLanguage("English")
 
   return { tmp }
 }
@@ -164,7 +167,7 @@ describe("real-LLM sweep chained (ingest → ingest → sweep)", () => {
       const firstWritten = await autoIngest(
         ctx.tmp.path,
         trigger,
-        useWikiStore.getState().llmConfig,
+        useWikiConfigStore.getState().llmConfig,
       )
       // eslint-disable-next-line no-console
       console.log(
@@ -198,7 +201,7 @@ describe("real-LLM sweep chained (ingest → ingest → sweep)", () => {
       const secondWritten = await autoIngest(
         ctx.tmp.path,
         resolver,
-        useWikiStore.getState().llmConfig,
+        useWikiConfigStore.getState().llmConfig,
       )
       // eslint-disable-next-line no-console
       console.log(

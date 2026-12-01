@@ -1,5 +1,5 @@
 import { writeFile } from "@/commands/fs"
-import type { LlmConfig, SourceWatchConfig } from "@/stores/wiki-store"
+import type { LlmConfig, SourceWatchConfig } from "@/stores/wiki-config-store"
 import type { WikiProject } from "@/types/wiki"
 import { getHttpFetch } from "@/lib/tauri/tauri-fetch"
 import { normalizeSourceWatchConfig } from "@/lib/tauri/source-watch-config"

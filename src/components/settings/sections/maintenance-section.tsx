@@ -17,7 +17,10 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { hasUsableLlm } from "@/lib/chat/has-usable-llm"
 import { runDuplicateDetection } from "@/lib/ingest/dedup-runner"
 import { addNotDuplicate } from "@/lib/ingest/dedup-storage"
@@ -39,8 +42,8 @@ import {
   getFileHistoryStats,
   openProject,
   setFileHistorySettings,
-  type FileHistorySettings,
-  type FileHistoryStats,
+  FileHistorySettings,
+  FileHistoryStats,
 } from "@/commands/fs"
 import { addToRecentProjects } from "@/lib/utils/project-store"
 
@@ -64,8 +67,8 @@ function findTaskForGroup(
 export function MaintenanceSection() {
   const { t } = useTranslation()
   const appDialog = useAppDialog()
-  const llmConfig = useWikiStore((s) => s.llmConfig)
-  const project = useWikiStore((s) => s.project)
+  const llmConfig = useWikiConfigStore((s) => s.llmConfig)
+  const project = useWikiFilesStore((s) => s.project)
 
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
@@ -87,11 +90,11 @@ export function MaintenanceSection() {
     try {
       setHistoryError(null)
       const stats = await getFileHistoryStats(projectPath)
-      if (useWikiStore.getState().project?.path === projectPath) {
+      if (useWikiFilesStore.getState().project?.path === projectPath) {
         setHistoryStats(stats)
       }
     } catch (error) {
-      if (useWikiStore.getState().project?.path !== projectPath) return
+      if (useWikiFilesStore.getState().project?.path !== projectPath) return
       console.warn("[Maintenance] failed to load file history stats:", error)
       setHistoryError(String(error))
       setHistoryStats(null)
@@ -125,11 +128,11 @@ export function MaintenanceSection() {
     try {
       setHistoryError(null)
       const saved = await setFileHistorySettings(projectPath, next)
-      if (useWikiStore.getState().project?.path !== projectPath) return
+      if (useWikiFilesStore.getState().project?.path !== projectPath) return
       setHistorySettingsState(saved)
       setHistoryStats(await getFileHistoryStats(projectPath))
     } catch (error) {
-      if (useWikiStore.getState().project?.path !== projectPath) return
+      if (useWikiFilesStore.getState().project?.path !== projectPath) return
       setHistoryError(String(error))
       try {
         setHistorySettingsState(await getFileHistorySettings(projectPath))
@@ -137,7 +140,7 @@ export function MaintenanceSection() {
         // Keep the original settings error visible.
       }
     } finally {
-      if (useWikiStore.getState().project?.path === projectPath) {
+      if (useWikiFilesStore.getState().project?.path === projectPath) {
         setHistoryBusy(false)
       }
     }
@@ -153,11 +156,11 @@ export function MaintenanceSection() {
         const projectPath = project.path
         try {
           const settings = await getFileHistorySettings(projectPath)
-          if (useWikiStore.getState().project?.path === projectPath) {
+          if (useWikiFilesStore.getState().project?.path === projectPath) {
             setHistorySettingsState(settings)
           }
         } catch (error) {
-          if (useWikiStore.getState().project?.path === projectPath) {
+          if (useWikiFilesStore.getState().project?.path === projectPath) {
             setHistoryError(String(error))
           }
         }
@@ -181,14 +184,14 @@ export function MaintenanceSection() {
     try {
       setHistoryError(null)
       await clearFileHistory(projectPath)
-      if (useWikiStore.getState().project?.path !== projectPath) return
+      if (useWikiFilesStore.getState().project?.path !== projectPath) return
       setHistoryStats(await getFileHistoryStats(projectPath))
     } catch (error) {
-      if (useWikiStore.getState().project?.path === projectPath) {
+      if (useWikiFilesStore.getState().project?.path === projectPath) {
         setHistoryError(String(error))
       }
     } finally {
-      if (useWikiStore.getState().project?.path === projectPath) {
+      if (useWikiFilesStore.getState().project?.path === projectPath) {
         setHistoryBusy(false)
       }
     }

@@ -52,7 +52,7 @@ vi.mock("@/lib/embed/dedup_embedding", () => ({
 }))
 
 import { buildDedupLlmCall, runDuplicateDetection } from "./dedup-runner"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 const cfg: LlmConfig = {
   provider: "ollama",
