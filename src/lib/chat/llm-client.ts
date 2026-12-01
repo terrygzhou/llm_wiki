@@ -1,6 +1,6 @@
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import { isAzureOpenAiEndpoint } from "@/lib/chat/azure-openai"
-import { getProviderConfig, type RequestOverrides } from "./llm-providers"
+import { getProviderConfig, RequestOverrides } from "./llm-providers"
 import { getHttpFetch, isFetchNetworkError } from "../tauri/tauri-fetch"
 import { countReasoningCharsInLine, extractReasoningTextFromLine } from "./reasoning-detector"
 

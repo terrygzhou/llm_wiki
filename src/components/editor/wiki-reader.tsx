@@ -10,7 +10,9 @@ import { resolveMarkdownImageSrc } from "@/lib/utils/markdown-image-resolver"
 import { normalizePath } from "@/lib/utils/path-utils"
 import { detectLanguage } from "@/lib/i18n-support/detect-language"
 import { getHtmlLang, getTextDirection } from "@/lib/i18n-support/language-metadata"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { MermaidDiagram, unwrapMermaidPre } from "@/components/mermaid-diagram"
 
 interface WikiReaderProps {
@@ -42,9 +44,9 @@ interface WikiReaderProps {
  * giving the user single-click navigation between pages.
  */
 export function WikiReader({ body, sourceBody, sourceOffset = 0, filePath }: WikiReaderProps) {
-  const project = useWikiStore((s) => s.project)
-  const projectPathIndex = useWikiStore((s) => s.projectPathIndex)
-  const openPathInPreview = useWikiStore((s) => s.openPathInPreview)
+  const project = useWikiFilesStore((s) => s.project)
+  const projectPathIndex = useWikiFilesStore((s) => s.projectPathIndex)
+  const openPathInPreview = useWikiFilesStore((s) => s.openPathInPreview)
 
   // Image embeds (`![[…]]`) must be rewritten BEFORE the generic
   // wikilink pass, otherwise the embed target gets mangled into a

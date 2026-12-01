@@ -33,7 +33,7 @@ import {
   stripMarkdownImageReferences,
   __test,
 } from "./image-caption-pipeline"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 const cfg: LlmConfig = {
   provider: "custom",

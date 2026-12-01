@@ -1,6 +1,6 @@
 import { readFile, listDirectory } from "@/commands/fs"
 import { streamChat } from "@/lib/chat/llm-client"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import type { FileNode } from "@/types/wiki"
 import { useActivityStore } from "@/stores/activity-store"
 import { getFileName, getRelativePath, normalizePath } from "@/lib/utils/path-utils"
@@ -8,8 +8,8 @@ import { buildLanguageDirective } from "@/lib/i18n-support/output-language"
 import { normalizeReviewTitle } from "@/lib/utils/review-utils"
 import {
   computeStructuralLint,
-  type StructuralLintFinding,
-  type StructuralLintPage,
+  StructuralLintFinding,
+  StructuralLintPage,
 } from "@/lib/utils/lint-structural-core"
 import type { LintConfig } from "@/lib/utils/lint-config"
 

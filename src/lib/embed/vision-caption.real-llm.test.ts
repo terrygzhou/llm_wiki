@@ -28,7 +28,7 @@ vi.mock("@/commands/fs", () => ({
 }))
 
 import { captionImage } from "./vision-caption"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 const DEFAULT_ENDPOINT = "http://192.168.1.218:1234/v1"
 const DEFAULT_MODEL = "qwen3.5-4b"

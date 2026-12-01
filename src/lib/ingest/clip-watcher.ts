@@ -1,7 +1,10 @@
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { enqueueIngest } from "./ingest-queue"
 import { hasUsableLlm } from "@/lib/chat/has-usable-llm"
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
 
 const POLL_INTERVAL = 3000 // Check every 3 seconds
 let intervalId: ReturnType<typeof setInterval> | null = null
@@ -20,8 +23,7 @@ export function startClipWatcher() {
 
       if (!data.ok || !data.clips || data.clips.length === 0) return
 
-      const store = useWikiStore.getState()
-      const project = store.project
+      const project = useWikiFilesStore.getState().project
 
       for (const clip of data.clips) {
         const clipProjectPath: string = clip.projectPath
@@ -36,7 +38,7 @@ export function startClipWatcher() {
           // a UI refresh. Same path used by file imports from sources-view.
           // Pass the project's stable UUID — the queue looks up the
           // current filesystem path from the registry at run time.
-          if (hasUsableLlm(store.llmConfig)) {
+          if (hasUsableLlm(useWikiConfigStore.getState().llmConfig)) {
             enqueueIngest(project.id, clipFilePath).catch((err) => {
               console.error("Failed to enqueue web clip:", err)
             })

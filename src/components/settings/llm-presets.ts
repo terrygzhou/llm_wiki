@@ -1,4 +1,4 @@
-import type { AzureModelFamily, CustomLlmPreset } from "@/stores/wiki-store"
+import type { AzureModelFamily, CustomLlmPreset } from "@/stores/wiki-config-store"
 
 /**
  * Curated LLM provider presets.

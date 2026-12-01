@@ -1,4 +1,4 @@
-import type { EmbeddingConfig, LlmConfig } from "@/stores/wiki-store"
+import type { EmbeddingConfig, LlmConfig } from "@/stores/wiki-config-store"
 import { fetchEmbedding, getLastEmbeddingError } from "@/lib/embed/embedding"
 import { streamChat } from "@/lib/chat/llm-client"
 

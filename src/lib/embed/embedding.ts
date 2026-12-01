@@ -23,10 +23,10 @@
 
 import { readFile, listDirectory } from "@/commands/fs"
 import { invoke } from "@tauri-apps/api/core"
-import type { EmbeddingConfig } from "@/stores/wiki-store"
+import type { EmbeddingConfig } from "@/stores/wiki-config-store"
 import type { FileNode } from "@/types/wiki"
 import { normalizePath } from "@/lib/utils/path-utils"
-import { chunkMarkdown, type Chunk } from "@/lib/chat/text-chunker"
+import { chunkMarkdown, Chunk } from "@/lib/chat/text-chunker"
 import { parseFrontmatter } from "@/lib/utils/frontmatter"
 import { clampUserConcurrency } from "@/lib/chat/concurrency-limits"
 

@@ -1,4 +1,4 @@
-import type { LlmConfig, ReasoningConfig } from "@/stores/wiki-store"
+import type { LlmConfig, ReasoningConfig } from "@/stores/wiki-config-store"
 import { computeContextBudget } from "@/lib/chat/context-budget"
 import {
   AZURE_OPENAI_API_VERSION,

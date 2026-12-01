@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react"
 import { ChevronRight, ChevronDown, File, Folder, FolderOpen } from "lucide-react"
 import { message } from "@tauri-apps/plugin-dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import type { FileNode } from "@/types/wiki"
 import { useTranslation } from "react-i18next"
 import { listDirectory, openProjectFolder } from "@/commands/fs"
@@ -20,8 +22,8 @@ function TreeNode({
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(depth < 1)
   const [loadingChildren, setLoadingChildren] = useState(false)
-  const selectedFile = useWikiStore((s) => s.selectedFile)
-  const openPathInPreview = useWikiStore((s) => s.openPathInPreview)
+  const selectedFile = useWikiFilesStore((s) => s.selectedFile)
+  const openPathInPreview = useWikiFilesStore((s) => s.openPathInPreview)
 
   const isSelected = selectedFile === node.path
   const paddingLeft = 12 + depth * 16
@@ -89,9 +91,9 @@ function TreeNode({
 
 export function FileTree() {
   const { t } = useTranslation()
-  const fileTree = useWikiStore((s) => s.fileTree)
-  const setFileTree = useWikiStore((s) => s.setFileTree)
-  const project = useWikiStore((s) => s.project)
+  const fileTree = useWikiFilesStore((s) => s.fileTree)
+  const setFileTree = useWikiFilesStore((s) => s.setFileTree)
+  const project = useWikiFilesStore((s) => s.project)
   const loadedPaths = useRef(new Set<string>())
   const loadingPaths = useRef(new Set<string>())
 
@@ -128,8 +130,8 @@ export function FileTree() {
     const projectId = project.id
     try {
       const children = await listDirectory(node.path, { maxDepth: 1 })
-      if (useWikiStore.getState().project?.id !== projectId) return
-      const currentTree = useWikiStore.getState().fileTree
+      if (useWikiFilesStore.getState().project?.id !== projectId) return
+      const currentTree = useWikiFilesStore.getState().fileTree
       const result = replaceNodeChildren(currentTree, node.path, children)
       if (!result.matched) return
       loadedPaths.current.add(node.path)

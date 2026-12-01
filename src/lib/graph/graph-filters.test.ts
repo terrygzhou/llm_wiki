@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { GraphEdge, GraphNode } from "@/lib/graph/wiki-graph"
-import { applyGraphFilters, DEFAULT_GRAPH_FILTERS, hasActiveGraphFilters, isStructuralGraphNode, type GraphFilterState } from "./graph-filters"
+import { applyGraphFilters, DEFAULT_GRAPH_FILTERS, hasActiveGraphFilters, isStructuralGraphNode, GraphFilterState } from "./graph-filters"
 
 const nodes: GraphNode[] = [
   { id: "index", label: "Index", type: "other", path: "/p/wiki/index.md", linkCount: 4, community: 0 },

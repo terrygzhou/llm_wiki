@@ -14,11 +14,15 @@ import {
   resolveReviewForSavedResearch,
   validateResearchSynthesis,
 } from "./deep-research"
-import type { SearchApiConfig } from "@/stores/wiki-store"
+
+import { SearchApiConfig } from "@/stores/wiki-config-store"
+
 import type { WebSearchResult } from "./web-search"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import { useResearchStore } from "@/stores/research-store"
-import { useReviewStore, type ReviewItem } from "@/stores/review-store"
+import { useReviewStore, ReviewItem } from "@/stores/review-store"
 
 const webResult: WebSearchResult = {
   title: "Web",
@@ -209,7 +213,7 @@ describe("review-linked research", () => {
   }
 
   it("resolves the source review only after a saved result exists", () => {
-    useWikiStore.setState({ project: { id: "p1", name: "Project", path: "/project" } })
+    useWikiFilesStore.setState({ project: { id: "p1", name: "Project", path: "/project" } })
     useReviewStore.setState({ items: [review] })
     useResearchStore.setState({
       tasks: [{
@@ -237,7 +241,7 @@ describe("review-linked research", () => {
   })
 
   it("does not resolve another project's review", () => {
-    useWikiStore.setState({ project: { id: "p2", name: "Other", path: "/other" } })
+    useWikiFilesStore.setState({ project: { id: "p2", name: "Other", path: "/other" } })
     useReviewStore.setState({ items: [review] })
     useResearchStore.setState({
       tasks: [{
@@ -262,7 +266,7 @@ describe("review-linked research", () => {
   })
 
   it("rejects callbacks before the linked task reaches the matching saved state", () => {
-    useWikiStore.setState({ project: { id: "p1", name: "Project", path: "/project" } })
+    useWikiFilesStore.setState({ project: { id: "p1", name: "Project", path: "/project" } })
     useReviewStore.setState({ items: [review] })
     useResearchStore.setState({
       tasks: [{
@@ -287,7 +291,7 @@ describe("review-linked research", () => {
   })
 
   it("does not resolve a saved task with incomplete synthesis", () => {
-    useWikiStore.setState({ project: { id: "p1", name: "Project", path: "/project" } })
+    useWikiFilesStore.setState({ project: { id: "p1", name: "Project", path: "/project" } })
     useReviewStore.setState({ items: [review] })
     useResearchStore.setState({
       tasks: [{

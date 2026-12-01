@@ -5,7 +5,9 @@
  * backend-relative result paths back to absolute project paths for the editor.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 const mockInvoke = vi.fn()
 
@@ -17,7 +19,7 @@ import { searchWiki, tokenizeQuery } from "./search"
 
 beforeEach(() => {
   mockInvoke.mockReset()
-  useWikiStore.getState().setEmbeddingConfig({
+  useWikiConfigStore.getState().setEmbeddingConfig({
     enabled: true,
     endpoint: "http://test/v1/embeddings",
     apiKey: "",
@@ -57,7 +59,7 @@ describe("searchWiki backend wrapper", () => {
   })
 
   it("passes disabled embedding config through for backend keyword-only search", async () => {
-    useWikiStore.getState().setEmbeddingConfig({
+    useWikiConfigStore.getState().setEmbeddingConfig({
       enabled: false,
       endpoint: "",
       apiKey: "",

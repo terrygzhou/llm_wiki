@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { listDirectory, openPathInProject, readFile } from "@/commands/fs"
 import type { FileNode } from "@/types/wiki"
 import { useTranslation } from "react-i18next"
@@ -20,8 +23,8 @@ import {
   enqueueSourceIngest,
   importSourceFiles,
   importSourceFolder,
-  type SkippedSourceImport,
-  type SourceImportResult,
+  SkippedSourceImport,
+  SourceImportResult,
 } from "@/lib/utils/source-lifecycle"
 import { filterRawSourceTree } from "@/lib/utils/source-filter"
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
@@ -38,13 +41,13 @@ type SourceIngestStatus = "not-ingested" | "ingested" | IngestTask["status"]
 export function SourcesView() {
   const { t } = useTranslation()
   const appDialog = useAppDialog()
-  const project = useWikiStore((s) => s.project)
-  const selectedFile = useWikiStore((s) => s.selectedFile)
-  const setSelectedFile = useWikiStore((s) => s.setSelectedFile)
-  const openFileInPreview = useWikiStore((s) => s.openFileInPreview)
-  const llmConfig = useWikiStore((s) => s.llmConfig)
-  const sourceWatchConfig = useWikiStore((s) => s.sourceWatchConfig)
-  const dataVersion = useWikiStore((s) => s.dataVersion)
+  const project = useWikiFilesStore((s) => s.project)
+  const selectedFile = useWikiFilesStore((s) => s.selectedFile)
+  const setSelectedFile = useWikiFilesStore((s) => s.setSelectedFile)
+  const openFileInPreview = useWikiFilesStore((s) => s.openFileInPreview)
+  const llmConfig = useWikiConfigStore((s) => s.llmConfig)
+  const sourceWatchConfig = useWikiConfigStore((s) => s.sourceWatchConfig)
+  const dataVersion = useWikiFilesStore((s) => s.dataVersion)
   const [sources, setSources] = useState<FileNode[]>([])
   const [importing, setImporting] = useState(false)
   const [ingestingPath, setIngestingPath] = useState<string | null>(null)
@@ -153,7 +156,7 @@ export function SourcesView() {
     if (!project || refreshing) return
     setRefreshing(true)
     try {
-      await rescanProjectFileSync(project, useWikiStore.getState().sourceWatchConfig)
+      await rescanProjectFileSync(project, useWikiConfigStore.getState().sourceWatchConfig)
       setRefreshError(null)
     } catch (err) {
       console.warn("[sources] failed to rescan project files:", err)

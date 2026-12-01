@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest"
-import type { LlmConfig } from "@/stores/wiki-store"
+
+import { LlmConfig } from "@/stores/wiki-config-store"
+
 
 // Mock the LLM client (capture prompts) and the Tauri fs commands (no real FS).
 vi.mock("../chat/llm-client", () => ({
@@ -14,7 +16,9 @@ vi.mock("@/commands/fs", () => ({
 import { enrichWithWikilinks } from "./enrich-wikilinks"
 import { streamChat } from "../chat/llm-client"
 import { listDirectory, readFile, writeFile } from "@/commands/fs"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 const mockStreamChat = vi.mocked(streamChat)
 const mockReadFile = vi.mocked(readFile)
@@ -51,7 +55,7 @@ beforeEach(() => {
     { path: "/p/wiki/encoder.md", name: "encoder.md", is_dir: false },
     { path: "/p/wiki/注意力机制.md", name: "注意力机制.md", is_dir: false },
   ])
-  useWikiStore.getState().setOutputLanguage("auto")
+  useWikiConfigStore.getState().setOutputLanguage("auto")
 })
 
 describe("enrichWithWikilinks — language directive is built at call time", () => {
@@ -59,7 +63,7 @@ describe("enrichWithWikilinks — language directive is built at call time", () 
   // Setting the output language AFTER the module is already imported must
   // affect the next call's prompt.
   it("uses the language configured at call time, not at module load", async () => {
-    useWikiStore.getState().setOutputLanguage("Chinese")
+    useWikiConfigStore.getState().setOutputLanguage("Chinese")
     mockReadFile.mockResolvedValue("some page content that is long enough to write back to disk")
     mockStreamChatReturns("some [[enriched]] page content that is long enough to write back to disk")
 
@@ -74,10 +78,10 @@ describe("enrichWithWikilinks — language directive is built at call time", () 
     mockReadFile.mockResolvedValue("content that is definitely long enough for the length guard")
     mockStreamChatReturns("content that is definitely long enough for the length guard [[link]]")
 
-    useWikiStore.getState().setOutputLanguage("Japanese")
+    useWikiConfigStore.getState().setOutputLanguage("Japanese")
     await enrichWithWikilinks("/p", "/p/wiki/a.md", fakeLlmConfig())
 
-    useWikiStore.getState().setOutputLanguage("Korean")
+    useWikiConfigStore.getState().setOutputLanguage("Korean")
     await enrichWithWikilinks("/p", "/p/wiki/b.md", fakeLlmConfig())
 
     const first = mockStreamChat.mock.calls[0][1][0].content
@@ -87,7 +91,7 @@ describe("enrichWithWikilinks — language directive is built at call time", () 
   })
 
   it("auto mode falls back to detecting from the page content", async () => {
-    useWikiStore.getState().setOutputLanguage("auto")
+    useWikiConfigStore.getState().setOutputLanguage("auto")
     mockReadFile.mockResolvedValue("这是一篇关于注意力机制的长中文页面，内容足够长所以能通过守卫")
     mockStreamChatReturns("这是一篇关于[[注意力机制]]的长中文页面，内容足够长所以能通过守卫")
 
@@ -98,7 +102,7 @@ describe("enrichWithWikilinks — language directive is built at call time", () 
   })
 
   it("explicit setting beats source content detection", async () => {
-    useWikiStore.getState().setOutputLanguage("English")
+    useWikiConfigStore.getState().setOutputLanguage("English")
     mockReadFile.mockResolvedValue("这段中文页面内容非常长，足够通过守卫，里面讲的是注意力机制")
     mockStreamChatReturns("This is english replacement content that is long enough to pass the guard [[link]]")
 

@@ -11,13 +11,13 @@ import {
   writeFile,
 } from "@/commands/fs"
 import { streamChat } from "@/lib/llm-client"
-import type { LlmConfig, ReasoningConfig } from "@/stores/wiki-store"
+import type { LlmConfig, ReasoningConfig } from "@/stores/wiki-config-store"
 import { useActivityStore } from "@/stores/activity-store"
 import { normalizePath } from "@/lib/path-utils"
 import { computeIngestAnalysisMaxTokens, INGEST_ANALYSIS_TOKENS_MAX } from "./prompt"
 import {
-  type LongSourceCheckpoint,
-  type LongSourcePlan,
+  LongSourceCheckpoint,
+  LongSourcePlan,
   buildChunkAnalysisSystemPrompt,
   buildChunkAnalysisUserPrompt,
   splitSourceIntoSemanticChunks,

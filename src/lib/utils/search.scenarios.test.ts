@@ -5,7 +5,9 @@
  * the TS side instead of duplicating ranking logic in Node.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 
 const mockInvoke = vi.fn()
 
@@ -17,7 +19,7 @@ import { searchWiki } from "./search"
 
 beforeEach(() => {
   mockInvoke.mockReset()
-  useWikiStore.getState().setEmbeddingConfig({
+  useWikiConfigStore.getState().setEmbeddingConfig({
     enabled: false,
     endpoint: "",
     apiKey: "",

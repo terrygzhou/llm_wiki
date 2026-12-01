@@ -30,7 +30,7 @@ import {
   type ChatMessage,
   type ContentBlock,
 } from "./llm-providers"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 
 const makeConfig = (overrides: Partial<LlmConfig> = {}): LlmConfig => ({
   provider: "minimax",

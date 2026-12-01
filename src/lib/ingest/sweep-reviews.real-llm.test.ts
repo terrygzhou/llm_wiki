@@ -16,7 +16,10 @@ import { realFs, createTempProject } from "@/test-helpers/fs-temp"
 vi.mock("@/commands/fs", () => realFs)
 
 import { sweepResolvedReviews } from "./sweep-reviews"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useReviewStore } from "@/stores/review-store"
 import { useActivityStore } from "@/stores/activity-store"
 import { sweepScenarios } from "@/test-helpers/scenarios/sweep-scenarios"
@@ -81,16 +84,16 @@ async function setup(scenario: typeof sweepScenarios[number]): Promise<Ctx> {
     })),
   })
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "test",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig(
+  useWikiConfigStore.getState().setLlmConfig(
     LLM_PROVIDER === "minimax"
       ? {
           provider: "custom",

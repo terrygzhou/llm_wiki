@@ -3,19 +3,23 @@ import {
   FileText, FolderOpen, Search, Network, ClipboardCheck, Settings, ArrowLeftRight, ClipboardList, Globe, MessageSquare, Sparkles,
 } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore , type WikiActiveView} from "@/stores/wiki-files-store"
+
 import { useReviewStore } from "@/stores/review-store"
 import { useResearchStore } from "@/stores/research-store"
 import { useUpdateStore, hasAvailableUpdate } from "@/stores/update-store"
 import { useTranslation } from "react-i18next"
 import logoImg from "@/assets/logo.jpg"
-import type { WikiState } from "@/stores/wiki-store"
+
+
+
 import {
   isResearchPanelVisible,
   nextResearchPanelNavState,
 } from "./research-panel-nav"
 
-type NavView = WikiState["activeView"]
+type NavView = WikiActiveView
 
 const NAV_ITEMS: { view: NavView; icon: typeof FileText; labelKey: string }[] = [
   { view: "chat", icon: MessageSquare, labelKey: "nav.chat" },
@@ -33,8 +37,8 @@ interface IconSidebarProps {
 
 export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
   const { t } = useTranslation()
-  const activeView = useWikiStore((s) => s.activeView)
-  const setActiveView = useWikiStore((s) => s.setActiveView)
+  const activeView = useWikiFilesStore((s) => s.activeView)
+  const setActiveView = useWikiFilesStore((s) => s.setActiveView)
   const pendingCount = useReviewStore((s) => s.items.filter((i) => !i.resolved).length)
   const researchPanelOpen = useResearchStore((s) => s.panelOpen)
   const researchActiveCount = useResearchStore((s) => s.tasks.filter((t) => t.status !== "done" && t.status !== "error").length)

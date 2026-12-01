@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
-import type { AnyTxtConfig, LlmConfig } from "@/stores/wiki-store"
+import type { AnyTxtConfig, LlmConfig } from "@/stores/wiki-config-store"
 import { normalizePath } from "@/lib/utils/path-utils"
 import { streamChat } from "@/lib/chat/llm-client"
 import type { WebSearchResult } from "./web-search"

@@ -1,20 +1,20 @@
-import type { WikiState } from "@/stores/wiki-store"
+import type { WikiActiveView } from "@/stores/wiki-files-store"
 
-export function isStandaloneView(view: WikiState["activeView"]): boolean {
+export function isStandaloneView(view: WikiActiveView): boolean {
   return view === "chat" || view === "skills" || view === "settings"
 }
 
 export function isResearchPanelVisible(
-  activeView: WikiState["activeView"],
+  activeView: WikiActiveView,
   researchPanelOpen: boolean,
 ): boolean {
   return researchPanelOpen && !isStandaloneView(activeView)
 }
 
 export function nextResearchPanelNavState(
-  activeView: WikiState["activeView"],
+  activeView: WikiActiveView,
   researchPanelOpen: boolean,
-): { activeView: WikiState["activeView"]; researchPanelOpen: boolean } {
+): { activeView: WikiActiveView; researchPanelOpen: boolean } {
   if (isStandaloneView(activeView)) {
     return { activeView: "wiki", researchPanelOpen: true }
   }

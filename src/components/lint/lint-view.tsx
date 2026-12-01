@@ -14,7 +14,10 @@ import {
   Settings2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useReviewStore } from "@/stores/review-store"
 import { useLintStore, type LintItem } from "@/stores/lint-store"
 import { runStructuralLint, runSemanticLint } from "@/lib/utils/lint"
@@ -61,9 +64,9 @@ export function shouldShowLintResults(hasRun: boolean, itemCount: number): boole
 export function LintView() {
   const { t } = useTranslation()
   const appDialog = useAppDialog()
-  const project = useWikiStore((s) => s.project)
-  const llmConfig = useWikiStore((s) => s.llmConfig)
-  const openFileInPreview = useWikiStore((s) => s.openFileInPreview)
+  const project = useWikiFilesStore((s) => s.project)
+  const llmConfig = useWikiConfigStore((s) => s.llmConfig)
+  const openFileInPreview = useWikiFilesStore((s) => s.openFileInPreview)
 
   // Dynamic type config based on i18n
   const typeConfig = useMemo(() => ({
@@ -109,7 +112,7 @@ export function LintView() {
     }
     const projectPath = project.path
     void loadLintConfig(projectPath).then((config) => {
-      if (!active || useWikiStore.getState().project?.path !== projectPath) return
+      if (!active || useWikiFilesStore.getState().project?.path !== projectPath) return
       setLintConfig(config)
       setIgnoredPagesDraft(config.ignorePages.join("\n"))
       setConfigError(null)
@@ -127,16 +130,16 @@ export function LintView() {
         ...lintConfig,
         ignorePages: ignoredPagesDraft.split(/[,，\n]/),
       })
-      if (useWikiStore.getState().project?.path !== projectPath) return
+      if (useWikiFilesStore.getState().project?.path !== projectPath) return
       setLintConfig(saved)
       setIgnoredPagesDraft(saved.ignorePages.join("\n"))
       setShowRuleSettings(false)
     } catch (error) {
-      if (useWikiStore.getState().project?.path === projectPath) {
+      if (useWikiFilesStore.getState().project?.path === projectPath) {
         setConfigError(String(error))
       }
     } finally {
-      if (useWikiStore.getState().project?.path === projectPath) setSavingConfig(false)
+      if (useWikiFilesStore.getState().project?.path === projectPath) setSavingConfig(false)
     }
   }, [ignoredPagesDraft, lintConfig, project, savingConfig])
 

@@ -3,7 +3,10 @@ import { hasConfiguredSearchProvider, resolveSearchConfig, webSearch } from "./w
 import { streamChat } from "../chat/llm-client"
 import { currentWikiDate } from "../ingest/ingest"
 import { fileExists, writeFile, readFile } from "@/commands/fs"
-import { useWikiStore, type LlmConfig, type SearchApiConfig } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore , type LlmConfig, type SearchApiConfig} from "@/stores/wiki-config-store"
+
 import { useResearchStore } from "@/stores/research-store"
 import { normalizePath } from "@/lib/utils/path-utils"
 import { buildLanguageDirective } from "@/lib/i18n-support/output-language"
@@ -488,7 +491,7 @@ function hasAnyTxtSource(searchConfig: SearchApiConfig): boolean {
 }
 
 function isActiveProjectPath(projectPath: string): boolean {
-  const activePath = useWikiStore.getState().project?.path
+  const activePath = useWikiFilesStore.getState().project?.path
   return Boolean(activePath && normalizePath(activePath) === normalizePath(projectPath))
 }
 
@@ -689,7 +692,7 @@ async function executeResearch(
     // The query page no longer goes through source ingest, so index it here
     // directly. This keeps freshly generated research available to hybrid
     // search without recreating the review-amplifying ingest loop.
-    const embeddingConfig = useWikiStore.getState().embeddingConfig
+    const embeddingConfig = useWikiConfigStore.getState().embeddingConfig
     if (embeddingConfig.enabled && embeddingConfig.model) {
       try {
         const { embedPage, wikiPageIdFromPath } = await import("@/lib/embed/embedding")

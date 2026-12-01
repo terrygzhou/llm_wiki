@@ -8,8 +8,12 @@
 
 import { invoke } from "@tauri-apps/api/core"
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
-import type { LlmConfig } from "@/stores/wiki-store"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { LlmConfig } from "@/stores/wiki-config-store"
+
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+
 import type { ChatMessage, ContentBlock, RequestOverrides } from "./llm-providers"
 import type { StreamCallbacks } from "./llm-client"
 
@@ -194,7 +198,7 @@ export async function streamCodexCli(
       return
     }
 
-    const workingDirectory = useWikiStore.getState().project?.path
+    const workingDirectory = useWikiFilesStore.getState().project?.path
     if (!workingDirectory) {
       throw new Error("Codex CLI requires an active project working directory")
     }

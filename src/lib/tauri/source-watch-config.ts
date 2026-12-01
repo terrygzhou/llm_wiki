@@ -1,4 +1,4 @@
-import type { SourceWatchConfig } from "@/stores/wiki-store"
+import type { SourceWatchConfig } from "@/stores/wiki-config-store"
 import { normalizePath } from "@/lib/utils/path-utils"
 import { clampUserConcurrency } from "@/lib/chat/concurrency-limits"
 import sourceWatchDefaults from "@/lib/tauri/source-watch-defaults.json"

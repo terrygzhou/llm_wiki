@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { LlmConfig } from "@/stores/wiki-store"
+import type { LlmConfig } from "@/stores/wiki-config-store"
 import { normalizeReasoningForProvider, resolveReasoningCapabilities } from "./reasoning-capabilities"
 
 function config(provider: LlmConfig["provider"], model: string): LlmConfig {

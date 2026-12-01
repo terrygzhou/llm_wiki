@@ -21,7 +21,10 @@ vi.mock("@/commands/fs", () => realFs)
 
 import { autoIngest } from "./ingest"
 import { runStructuralLint } from "../utils/lint"
-import { useWikiStore, type OutputLanguage } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore , type OutputLanguage} from "@/stores/wiki-config-store"
+
 import { useReviewStore, type ReviewItem } from "@/stores/review-store"
 import { useActivityStore } from "@/stores/activity-store"
 import { useChatStore } from "@/stores/chat-store"
@@ -389,16 +392,16 @@ async function setupScenario(scenario: RealIngestScenario): Promise<Ctx> {
   await fs.mkdir(path.dirname(sourceFullPath), { recursive: true })
   await fs.writeFile(sourceFullPath, sourceContent, "utf-8")
 
-  useWikiStore.setState({
+  useWikiFilesStore.setState({
     project: {
       name: "test",
       path: tmp.path,
       createdAt: 0,
       purposeText: "",
       fileTree: [],
-    } as unknown as ReturnType<typeof useWikiStore.getState>["project"],
+    } as unknown as ReturnType<typeof useWikiFilesStore.getState>["project"],
   })
-  useWikiStore.getState().setLlmConfig(
+  useWikiConfigStore.getState().setLlmConfig(
     LLM_PROVIDER === "minimax"
       ? {
           provider: "custom",
@@ -417,7 +420,7 @@ async function setupScenario(scenario: RealIngestScenario): Promise<Ctx> {
           maxContextSize: 110000,
         },
   )
-  useWikiStore.getState().setOutputLanguage(scenario.targetLanguage)
+  useWikiConfigStore.getState().setOutputLanguage(scenario.targetLanguage)
 
   return { tmp }
 }
@@ -540,7 +543,7 @@ describe(`real-LLM ingest scenarios (${scenarios.length})`, () => {
         const writtenPaths = await autoIngest(
           ctx.tmp.path,
           sourceFullPath,
-          useWikiStore.getState().llmConfig,
+          useWikiConfigStore.getState().llmConfig,
         )
         const elapsedS = ((Date.now() - t0) / 1000).toFixed(1)
 

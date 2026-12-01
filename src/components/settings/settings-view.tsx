@@ -21,7 +21,10 @@ import { invoke } from "@tauri-apps/api/core"
 import { disable as disableAutostart, enable as enableAutostart } from "@tauri-apps/plugin-autostart"
 import i18n from "@/i18n"
 import { Button } from "@/components/ui/button"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { useChatStore } from "@/stores/chat-store"
 import { useUpdateStore, hasAvailableUpdate } from "@/stores/update-store"
 import { useZoomStore } from "@/stores/zoom-store"
@@ -98,17 +101,17 @@ const CATEGORIES: Category[] = [
 ]
 
 function initialDraft(
-  llm: ReturnType<typeof useWikiStore.getState>["llmConfig"],
-  embed: ReturnType<typeof useWikiStore.getState>["embeddingConfig"],
-  multimodal: ReturnType<typeof useWikiStore.getState>["multimodalConfig"],
-  outputLanguage: ReturnType<typeof useWikiStore.getState>["outputLanguage"],
-  proxy: ReturnType<typeof useWikiStore.getState>["proxyConfig"],
-  scheduledImport: ReturnType<typeof useWikiStore.getState>["scheduledImportConfig"],
-  sourceWatch: ReturnType<typeof useWikiStore.getState>["sourceWatchConfig"],
+  llm: ReturnType<typeof useWikiConfigStore.getState>["llmConfig"],
+  embed: ReturnType<typeof useWikiConfigStore.getState>["embeddingConfig"],
+  multimodal: ReturnType<typeof useWikiConfigStore.getState>["multimodalConfig"],
+  outputLanguage: ReturnType<typeof useWikiConfigStore.getState>["outputLanguage"],
+  proxy: ReturnType<typeof useWikiConfigStore.getState>["proxyConfig"],
+  scheduledImport: ReturnType<typeof useWikiConfigStore.getState>["scheduledImportConfig"],
+  sourceWatch: ReturnType<typeof useWikiConfigStore.getState>["sourceWatchConfig"],
   sourceWatchAllProjects: boolean,
-  mineru: ReturnType<typeof useWikiStore.getState>["mineruConfig"],
-  apiConfig: ReturnType<typeof useWikiStore.getState>["apiConfig"],
-  generalConfig: ReturnType<typeof useWikiStore.getState>["generalConfig"],
+  mineru: ReturnType<typeof useWikiConfigStore.getState>["mineruConfig"],
+  apiConfig: ReturnType<typeof useWikiConfigStore.getState>["apiConfig"],
+  generalConfig: ReturnType<typeof useWikiConfigStore.getState>["generalConfig"],
   maxHistoryMessages: number,
   uiLanguage: string,
   projectPath?: string,
@@ -201,29 +204,29 @@ function initialDraft(
 
 export function SettingsView() {
   const { t } = useTranslation()
-  const project = useWikiStore((s) => s.project)
-  const llmConfig = useWikiStore((s) => s.llmConfig)
-  const setLlmConfig = useWikiStore((s) => s.setLlmConfig)
-  const embeddingConfig = useWikiStore((s) => s.embeddingConfig)
-  const setEmbeddingConfig = useWikiStore((s) => s.setEmbeddingConfig)
-  const multimodalConfig = useWikiStore((s) => s.multimodalConfig)
-  const setMultimodalConfig = useWikiStore((s) => s.setMultimodalConfig)
-  const outputLanguage = useWikiStore((s) => s.outputLanguage)
-  const setOutputLanguage = useWikiStore((s) => s.setOutputLanguage)
-  const proxyConfig = useWikiStore((s) => s.proxyConfig)
-  const setProxyConfig = useWikiStore((s) => s.setProxyConfig)
-  const scheduledImportConfig = useWikiStore((s) => s.scheduledImportConfig)
-  const setScheduledImportConfig = useWikiStore((s) => s.setScheduledImportConfig)
-  const sourceWatchConfig = useWikiStore((s) => s.sourceWatchConfig)
-  const setSourceWatchConfig = useWikiStore((s) => s.setSourceWatchConfig)
-  const sourceWatchAllProjects = useWikiStore((s) => s.sourceWatchAllProjects)
-  const setSourceWatchAllProjects = useWikiStore((s) => s.setSourceWatchAllProjects)
-  const mineruConfig = useWikiStore((s) => s.mineruConfig)
-  const setMineruConfig = useWikiStore((s) => s.setMineruConfig)
-  const apiConfig = useWikiStore((s) => s.apiConfig)
-  const setApiConfig = useWikiStore((s) => s.setApiConfig)
-  const generalConfig = useWikiStore((s) => s.generalConfig)
-  const setGeneralConfig = useWikiStore((s) => s.setGeneralConfig)
+  const project = useWikiFilesStore((s) => s.project)
+  const llmConfig = useWikiConfigStore((s) => s.llmConfig)
+  const setLlmConfig = useWikiConfigStore((s) => s.setLlmConfig)
+  const embeddingConfig = useWikiConfigStore((s) => s.embeddingConfig)
+  const setEmbeddingConfig = useWikiConfigStore((s) => s.setEmbeddingConfig)
+  const multimodalConfig = useWikiConfigStore((s) => s.multimodalConfig)
+  const setMultimodalConfig = useWikiConfigStore((s) => s.setMultimodalConfig)
+  const outputLanguage = useWikiConfigStore((s) => s.outputLanguage)
+  const setOutputLanguage = useWikiConfigStore((s) => s.setOutputLanguage)
+  const proxyConfig = useWikiConfigStore((s) => s.proxyConfig)
+  const setProxyConfig = useWikiConfigStore((s) => s.setProxyConfig)
+  const scheduledImportConfig = useWikiConfigStore((s) => s.scheduledImportConfig)
+  const setScheduledImportConfig = useWikiConfigStore((s) => s.setScheduledImportConfig)
+  const sourceWatchConfig = useWikiConfigStore((s) => s.sourceWatchConfig)
+  const setSourceWatchConfig = useWikiConfigStore((s) => s.setSourceWatchConfig)
+  const sourceWatchAllProjects = useWikiConfigStore((s) => s.sourceWatchAllProjects)
+  const setSourceWatchAllProjects = useWikiConfigStore((s) => s.setSourceWatchAllProjects)
+  const mineruConfig = useWikiConfigStore((s) => s.mineruConfig)
+  const setMineruConfig = useWikiConfigStore((s) => s.setMineruConfig)
+  const apiConfig = useWikiConfigStore((s) => s.apiConfig)
+  const setApiConfig = useWikiConfigStore((s) => s.setApiConfig)
+  const generalConfig = useWikiConfigStore((s) => s.generalConfig)
+  const setGeneralConfig = useWikiConfigStore((s) => s.setGeneralConfig)
   const maxHistoryMessages = useChatStore((s) => s.maxHistoryMessages)
   const setMaxHistoryMessages = useChatStore((s) => s.setMaxHistoryMessages)
   // Drives the red dot next to the "About" row in the settings

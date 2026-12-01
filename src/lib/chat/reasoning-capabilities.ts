@@ -1,4 +1,4 @@
-import type { LlmConfig, ReasoningConfig, ReasoningMode } from "@/stores/wiki-store"
+import type { LlmConfig, ReasoningConfig, ReasoningMode } from "@/stores/wiki-config-store"
 
 export interface ReasoningCapabilities {
   modes: readonly ReasoningMode[]

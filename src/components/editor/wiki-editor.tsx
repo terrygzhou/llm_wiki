@@ -4,7 +4,10 @@ import { Pencil, Eye, Link2, Sparkles, X } from "lucide-react"
 import { parseFrontmatter } from "@/lib/utils/frontmatter"
 import { FrontmatterPanel } from "@/components/editor/frontmatter-panel"
 import { WikiReader } from "@/components/editor/wiki-reader"
-import { useWikiStore } from "@/stores/wiki-store"
+
+import { useWikiFilesStore } from "@/stores/wiki-files-store"
+import { useWikiConfigStore } from "@/stores/wiki-config-store"
+
 import { PageLinksPanel } from "@/components/editor/page-links-panel"
 import { useTranslation } from "react-i18next"
 import { buildWordDiff, findDomTextSelection, findUniqueTextSelection, normalizeEditableMarkdown, normalizeSelectionReplacement } from "@/lib/utils/selection-edit"
@@ -63,8 +66,8 @@ export function WikiEditor({ content, onSave, filePath }: WikiEditorProps) {
   const readerRef = useRef<HTMLDivElement>(null)
   const selectionAbortRef = useRef<AbortController | null>(null)
   const selectionRunIdRef = useRef(0)
-  const project = useWikiStore((state) => state.project)
-  const llmConfig = useWikiStore((state) => state.llmConfig)
+  const project = useWikiFilesStore((state) => state.project)
+  const llmConfig = useWikiConfigStore((state) => state.llmConfig)
 
   // Read mode renders frontmatter as UI plus the Markdown body. Edit mode uses
   // a plain-text Markdown editor for the full file so frontmatter can be edited
@@ -270,8 +273,8 @@ export function WikiEditor({ content, onSave, filePath }: WikiEditorProps) {
         suffix: selectionRequest.suffix,
         replacement,
       })
-      if (useWikiStore.getState().selectedFile === selectionRequest.filePath) {
-        useWikiStore.getState().setFileContent(updated)
+      if (useWikiFilesStore.getState().selectedFile === selectionRequest.filePath) {
+        useWikiFilesStore.getState().setFileContent(updated)
       }
       setSelectionRequest(null)
       setSelectionResult(null)
