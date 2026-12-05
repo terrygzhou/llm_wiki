@@ -92,6 +92,7 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
             <Tooltip key={view}>
               <TooltipTrigger
                 onClick={() => setActiveView(view)}
+                aria-label={t(labelKey)}
                 className={`relative flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
                   activeView === view
                     ? "bg-accent text-accent-foreground"
@@ -168,6 +169,7 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
           <Tooltip>
             <TooltipTrigger
               onClick={() => setActiveView("settings")}
+              aria-label={t("nav.settings")}
               className={`relative flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
                 activeView === "settings"
                   ? "bg-accent text-accent-foreground"

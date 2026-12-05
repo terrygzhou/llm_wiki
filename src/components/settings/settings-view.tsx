@@ -75,6 +75,8 @@ type CategoryId =
 
 interface Category {
   id: CategoryId
+  /** Stable DOM id for the ARIA tab/tabpanel wiring (role=tablist gate). */
+  domId: string
   /** i18n key under settings.categories — resolved at render time so
    *  switching language in Settings → Interface takes effect without
    *  remounting this component (Bug #53). */
@@ -83,21 +85,21 @@ interface Category {
 }
 
 const CATEGORIES: Category[] = [
-  { id: "general", labelKey: "settings.categories.general", icon: Settings },
-  { id: "llm", labelKey: "settings.categories.llm", icon: Bot },
-  { id: "embedding", labelKey: "settings.categories.embedding", icon: Binary },
-  { id: "multimodal", labelKey: "settings.categories.multimodal", icon: ImageIcon },
-  { id: "web-search", labelKey: "settings.categories.webSearch", icon: Globe },
-  { id: "network", labelKey: "settings.categories.network", icon: Network },
-  { id: "source-watch", labelKey: "settings.categories.sourceWatch", icon: FolderSync },
-  { id: "scheduled-import", labelKey: "settings.categories.scheduledImport", icon: Clock },
-  { id: "mineru", labelKey: "settings.categories.mineru", icon: FileText },
-  { id: "api-server", labelKey: "settings.categories.apiServer", icon: Server },
-  { id: "output", labelKey: "settings.categories.output", icon: Languages },
-  { id: "interface", labelKey: "settings.categories.interface", icon: Palette },
-  { id: "maintenance", labelKey: "settings.categories.maintenance", icon: Wrench },
-  { id: "changelog", labelKey: "settings.categories.changelog", icon: History },
-  { id: "about", labelKey: "settings.categories.about", icon: Info },
+  { id: "general", domId: "settings-tab-general", labelKey: "settings.categories.general", icon: Settings },
+  { id: "llm", domId: "settings-tab-llm", labelKey: "settings.categories.llm", icon: Bot },
+  { id: "embedding", domId: "settings-tab-embedding", labelKey: "settings.categories.embedding", icon: Binary },
+  { id: "multimodal", domId: "settings-tab-multimodal", labelKey: "settings.categories.multimodal", icon: ImageIcon },
+  { id: "web-search", domId: "settings-tab-web-search", labelKey: "settings.categories.webSearch", icon: Globe },
+  { id: "network", domId: "settings-tab-network", labelKey: "settings.categories.network", icon: Network },
+  { id: "source-watch", domId: "settings-tab-source-watch", labelKey: "settings.categories.sourceWatch", icon: FolderSync },
+  { id: "scheduled-import", domId: "settings-tab-scheduled-import", labelKey: "settings.categories.scheduledImport", icon: Clock },
+  { id: "mineru", domId: "settings-tab-mineru", labelKey: "settings.categories.mineru", icon: FileText },
+  { id: "api-server", domId: "settings-tab-api-server", labelKey: "settings.categories.apiServer", icon: Server },
+  { id: "output", domId: "settings-tab-output", labelKey: "settings.categories.output", icon: Languages },
+  { id: "interface", domId: "settings-tab-interface", labelKey: "settings.categories.interface", icon: Palette },
+  { id: "maintenance", domId: "settings-tab-maintenance", labelKey: "settings.categories.maintenance", icon: Wrench },
+  { id: "changelog", domId: "settings-tab-changelog", labelKey: "settings.categories.changelog", icon: History },
+  { id: "about", domId: "settings-tab-about", labelKey: "settings.categories.about", icon: Info },
 ]
 
 function initialDraft(
@@ -699,14 +701,17 @@ export function SettingsView() {
   }, [active, draft, setDraft])
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div
+      data-a11y-region="settings"
+      className="flex h-full overflow-hidden"
+    >
       {/* Sidebar — category nav. Matches the IconSidebar's pill-on-accent
           pattern so the two navigational surfaces feel like one app. */}
       <aside className="flex w-56 shrink-0 flex-col border-r bg-muted/30">
         <div className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {t("settings.title")}
         </div>
-        <nav className="flex-1 overflow-y-auto px-2 pb-3">
+        <nav role="tablist" aria-label={t("settings.title")} className="flex-1 overflow-y-auto px-2 pb-3">
           {CATEGORIES.map((c) => {
             const Icon = c.icon
             const isActive = c.id === active
@@ -721,7 +726,11 @@ export function SettingsView() {
             return (
               <button
                 key={c.id}
+                id={c.domId}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`settings-panel-${c.id}`}
                 onClick={() => setActive(c.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={`group mb-0.5 flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors ${
@@ -750,7 +759,12 @@ export function SettingsView() {
       </aside>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div
+        role="tabpanel"
+        id={`settings-panel-${active}`}
+        aria-labelledby={`settings-tab-${active}`}
+        className="flex flex-1 flex-col overflow-hidden"
+      >
         <div className="flex-1 overflow-y-auto px-8 py-6">
           <div className="mx-auto max-w-2xl">{body}</div>
         </div>

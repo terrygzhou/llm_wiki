@@ -182,9 +182,96 @@ export function KnowledgeTree() {
     })
   }
 
+  // WAI-ARIA tree pattern: ArrowUp/ArrowDown walk items, ArrowRight/ArrowLeft
+  // expand/collapse branches, Enter activates (select a page / toggle a group).
+  // Focus moves to the target element; rows keep roving tabindex with the
+  // selected row as the tab stop.
+  function handleTreeKeyDown(
+    event: React.KeyboardEvent,
+    type: string,
+    pagePath?: string,
+  ) {
+    const target = event.currentTarget
+    const root = target.closest('[role="tree"]')
+    if (!root) return
+
+    const isBranch = !pagePath
+
+    const focusType = (t: string) => {
+      const el = root.querySelector<HTMLElement>(`[data-knowledge-type="${CSS.escape(t)}"]`)
+      if (el) el.focus()
+    }
+
+    // Ordered DOM of focusable treeitems
+    const items = Array.from(root.querySelectorAll<HTMLElement>("[data-knowledge-type],[data-knowledge-path]"))
+    const index = items.indexOf(target as HTMLElement)
+
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault()
+        // Roving tabindex: the next stop is the nearest branch below, or the
+        // first leaf inside this branch when it is expanded.
+        if (isBranch && expandedTypes.has(type)) {
+          items.slice(index + 1).find((el) => el.hasAttribute("data-knowledge-path"))?.focus()
+        } else {
+          items.slice(index + 1).find((el) => el.hasAttribute("data-knowledge-type"))?.focus()
+        }
+        break
+      case "ArrowUp":
+        event.preventDefault()
+        if (isBranch) {
+          items.slice(0, index).reverse().find((el) => el.hasAttribute("data-knowledge-type"))?.focus()
+        } else {
+          focusType(type)
+        }
+        break
+      case "ArrowRight":
+        event.preventDefault()
+        if (isBranch) {
+          toggleType(type)
+        } else {
+          const next = items.slice(index + 1).find((el) => el.hasAttribute("data-knowledge-type"))
+          next?.focus()
+        }
+        break
+      case "ArrowLeft":
+        event.preventDefault()
+        if (isBranch) {
+          toggleType(type)
+        } else {
+          focusType(type)
+        }
+        break
+      case "Enter":
+      case " ":
+        event.preventDefault()
+        if (isBranch) toggleType(type)
+        else openPathInPreview(pagePath)
+        break
+      case "Home": {
+        event.preventDefault()
+        items[0]?.focus()
+        break
+      }
+      case "End": {
+        event.preventDefault()
+        const last = items[items.length - 1]
+        last?.focus()
+        break
+      }
+      default:
+        return
+    }
+  }
+
   return (
     <ScrollArea className="h-full">
-      <div className="p-2">
+      <div
+        role="tree"
+        data-a11y-region="knowledge-tree"
+        aria-label={t("sidebar.knowledgeTree", { defaultValue: "Knowledge tree" })}
+        className="p-2 focus:outline-none"
+      >
         <div className="mb-2 px-2 text-xs font-semibold uppercase text-muted-foreground">
           {project.name}
         </div>
@@ -222,7 +309,13 @@ export function KnowledgeTree() {
           return (
             <div key={type} className="mb-1">
               <button
+                role="treeitem"
+                aria-expanded={isExpanded}
+                aria-label={t(`sidebar.typeLabels.${type}`, { defaultValue: config.label })}
+                tabIndex={0}
+                data-knowledge-type={type}
                 onClick={() => toggleType(type)}
+                onKeyDown={(event) => handleTreeKeyDown(event, type)}
                 className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm hover:bg-accent/50"
               >
                 {isExpanded ? (
@@ -251,7 +344,15 @@ export function KnowledgeTree() {
                         }`}
                       >
                         <button
+                          role="treeitem"
+                          aria-selected={isSelected}
+                          aria-expanded={false}
+                          tabIndex={isSelected ? 0 : -1}
+                          data-knowledge-path={page.path}
                           onClick={() => openPathInPreview(page.path)}
+                          onKeyDown={(event) =>
+                            handleTreeKeyDown(event, type, page.path)
+                          }
                           className={`flex flex-1 items-center gap-1.5 px-2 py-1 text-left text-sm min-w-0 ${
                             isSelected
                               ? "text-accent-foreground"

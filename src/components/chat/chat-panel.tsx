@@ -86,7 +86,6 @@ export function ChatPanel() {
   }, [project, projectPathIndex])
 
   const scrollContainerRef = useRef<HTMLDivElement>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
   const [agentEvents, setAgentEvents] = useState<ChatAgentEvent[]>([])
   const [approvingShellMessageId, setApprovingShellMessageId] = useState<string | null>(null)
   const [streamingConversationId, setStreamingConversationId] = useState<string | null>(null)
@@ -218,8 +217,11 @@ export function ChatPanel() {
                       />
                     )
                   })}
-                  {activeStreaming && <StreamingMessage content={streamingContent} agentEvents={activeAgentEvents} />}
-                  <div ref={bottomRef} />
+                  {activeStreaming && (
+                    <div role="listitem">
+                      <StreamingMessage content={streamingContent} agentEvents={activeAgentEvents} />
+                    </div>
+                  )}
                 </div>
               </div>
 

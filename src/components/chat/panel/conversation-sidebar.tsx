@@ -64,7 +64,10 @@ export function ConversationSidebar({
             return (
               <div
                 key={conv.id}
-                className={`group relative mx-1 my-0.5 flex cursor-pointer flex-col rounded-md px-2 py-1.5 text-sm transition-colors ${
+                role="button"
+                tabIndex={0}
+                aria-pressed={isActive}
+                className={`group relative mx-1 my-0.5 flex cursor-pointer flex-col rounded-md px-2 py-1.5 text-sm transition-colors outline-none ${
                   isActive
                     ? "bg-primary/10 text-primary"
                     : "hover:bg-accent text-foreground"
