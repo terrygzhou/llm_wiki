@@ -392,8 +392,7 @@
       "reading_context": "读取上下文",
       "writing": "生成回答",
       "resultCount": "{{count}} 条结果"
-    },
-    "messagesList": "聊天消息"
+    }
   },
   "search": {
     "title": "搜索",

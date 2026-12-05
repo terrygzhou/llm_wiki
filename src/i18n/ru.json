@@ -392,8 +392,7 @@
       "reading_context": "Чтение контекста",
       "writing": "Написание ответа",
       "resultCount": "результаты: {{count}}"
-    },
-    "messagesList": "Сообщения чата"
+    }
   },
   "search": {
     "title": "Поиск",

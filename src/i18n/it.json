@@ -392,8 +392,7 @@
       "reading_context": "Lettura del contesto",
       "writing": "Scrittura della risposta",
       "resultCount": "risultati: {{count}}"
-    },
-    "messagesList": "Messaggi della chat"
+    }
   },
   "search": {
     "title": "Ricerca",
