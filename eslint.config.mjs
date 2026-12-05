@@ -1,5 +1,6 @@
 import tseslint from "@typescript-eslint/eslint-plugin"
 import tsparser from "@typescript-eslint/parser"
+import reactHooks from "eslint-plugin-react-hooks"
 
 /**
  * EyWALink llm-wiki ESLint config.
@@ -15,7 +16,7 @@ import tsparser from "@typescript-eslint/parser"
 export default [
   // Ignore generated / vendored content.
   {
-    ignores: ["dist/**", "node_modules/**", "mcp-server/**"],
+    ignores: ["dist/**", "node_modules/**", "mcp-server/**", "extension/**"],
   },
 
   // TypeScript-aware parsing across all TS/TSX sources.
@@ -56,6 +57,7 @@ export default [
     },
     plugins: {
       "@typescript-eslint": tseslint,
+      "react-hooks": reactHooks,
     },
     rules: {
       // §7.3: `any` is a warning across the repo…

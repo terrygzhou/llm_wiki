@@ -10,7 +10,7 @@
     "build:desktop": "npm --prefix mcp-server ci && npm run mcp:build && npm run build",
     "preview": "vite preview",
     "test": "npm run test:mocks && npm run test:llm",
-    "test:mocks": "vitest run --exclude='**/*.real-llm.test.ts' --exclude='**/mcp-server/**'",
+    "test:mocks": "vitest run --exclude='**/*.real-llm.test.ts' --exclude='**/mcp-server/**' --exclude='tests/a11y/**'",
     "test:llm": "vitest run real-llm --no-file-parallelism --reporter=verbose",
     "mcp:build": "npm --prefix mcp-server run build",
     "mcp:test": "npm --prefix mcp-server test",
@@ -62,24 +62,30 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.48.0",
+    "@size-limit/preset-app": "^14.3.0",
     "@tauri-apps/cli": "^2.11.1",
     "@types/node": "^25.5.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "axe-core": "^4.10.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.7.0",
-    "typescript": "^5.7.3",
-    "vite": "^8.0.0",
-    "vitest": "^4.1.4",
     "size-limit": "^14.3.0",
-    "@size-limit/preset-app": "^14.3.0"
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.4"
   },
   "size-limit": [
     {
       "path": [
         "dist/assets/index-*.js"
       ],
-      "rolldown": false,
       "gzip": true,
       "limit": "600 kB",
       "name": "main app chunk (gzipped)"
@@ -88,7 +94,6 @@
       "path": [
         "dist/assets/chat-panel-*.js"
       ],
-      "rolldown": false,
       "gzip": true,
       "limit": "100 kB",
       "name": "chat panel chunk (gzipped)"
@@ -97,7 +102,6 @@
       "path": [
         "dist/assets/settings-view-*.js"
       ],
-      "rolldown": false,
       "gzip": true,
       "limit": "60 kB",
       "name": "settings view chunk (gzipped)"
@@ -106,7 +110,6 @@
       "path": [
         "dist/assets/graph-view-*.js"
       ],
-      "rolldown": false,
       "gzip": true,
       "limit": "80 kB",
       "name": "graph view chunk (gzipped)"

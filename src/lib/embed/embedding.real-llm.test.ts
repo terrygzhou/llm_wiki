@@ -24,7 +24,7 @@
  * the Rust side has its own 15-test suite. We only exercise the
  * TypeScript HTTP layer + the semantic contract here.
  */
-import { describe, it, expect, vi, beforeAll } from "vitest"
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest"
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 
@@ -309,6 +309,58 @@ async function startFakeEmbeddingServer(
 }
 
 describe("fetchEmbedding against a fake small-context server (real TCP)", () => {
+  // The Rust `embedding_fetch` command does the HTTP POST + auto-halve
+  // retry loop; under Node we can't run Tauri, so this stub emulates
+  // exactly that behaviour against the fake server. Without it,
+  // `invoke("embedding_fetch", …)` returns undefined and fetchEmbedding
+  // returns undefined — the tests below then fail on `v.length`.
+  beforeEach(() => {
+    mockInvoke.mockReset()
+    mockInvoke.mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd !== "embedding_fetch") throw new Error(`unexpected invoke: ${cmd}`)
+      const { text, cfg: c, maxRetries = 3 } = args as {
+        text: string
+        cfg: { endpoint: string; apiKey: string; model: string }
+        maxRetries?: number
+      }
+      let current = text
+      let attempts = 0
+      for (;;) {
+        attempts += 1
+        const headers: Record<string, string> = { "Content-Type": "application/json" }
+        if (c.apiKey) headers.Authorization = `Bearer ${c.apiKey}`
+        const response = await fetch(c.endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ model: c.model, input: current }),
+        })
+        const bodyText = await response.text()
+        if (response.ok) {
+          const data = JSON.parse(bodyText)
+          const embedding = data?.data?.[0]?.embedding
+          if (
+            Array.isArray(embedding) &&
+            embedding.length > 0 &&
+            embedding.every((v) => typeof v === "number" && Number.isFinite(v))
+          ) {
+            return embedding
+          }
+          throw new Error("Embedding response missing data[0].embedding")
+        }
+        if (looksLikeOversizeError(response.status, bodyText)) {
+          if (attempts <= maxRetries && current.length > 64) {
+            current = current.slice(0, Math.floor(current.length / 2))
+            continue
+          }
+          throw new Error(
+            `Endpoint rejected input even at ${current.length} chars. Lower Settings → Embedding → Max Chunk Chars. ${bodyText.slice(0, 200)}`,
+          )
+        }
+        throw new Error(`API ${response.status} ${response.statusText} — ${bodyText.slice(0, 200)}`)
+      }
+    })
+  })
+
   it("halves an oversize input and eventually succeeds", async () => {
     const server = await startFakeEmbeddingServer(/* maxInputChars */ 200)
     try {
