@@ -1,7 +1,7 @@
 // P4 routes — server-side storage, file watching (G7), file history (G8),
 // agent session transcript + skills (G11), status (G13), media (G10).
 // ADR-002 §1 / ADR-003 §2.6-2.7.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, unlinkSync, copyFileSync, cpSync, renameSync } from "node:fs"
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, unlinkSync, copyFileSync, cpSync, renameSync, type Dirent } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { join, relative, resolve, basename, extname } from "node:path"
 import { tmpdir } from "node:os"
@@ -10,6 +10,7 @@ import { listSessions, getSession } from "./chat.js"
 import { listAvailableSkills } from "./skills.js"
 import { readSettings, writeSettings, listFileHistory, restoreFileHistory, getFileHistoryStats, clearFileHistory, recordFileVersion, type FileHistorySettings } from "./history.js"
 import { startWatcher, stopWatcher, rescanProjectFiles, invalidateSnapshotPaths, getChangeQueue, retryTask, ignoreTask, stopAllWatchers, type SourceWatchConfig } from "./watch.js"
+import { resolveProjectPath } from "./paths.js"
 
 export interface ProjectContext {
   id: string
@@ -20,21 +21,17 @@ export interface ProjectContext {
 const MAX_WRITE_BYTES = 2 * 1024 * 1024
 const MAX_BASE64_BYTES = 4 * 1024 * 1024
 
-function normalizeRel(path: string): string {
-  return path.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "")
+/**
+ * Resolve a client-supplied path against the project root (EYWA-103 path
+ * contract). Accepts project-relative paths and absolute paths inside the
+ * root; rejects everything else with 400. See server/src/paths.ts.
+ */
+function safeJoin(root: string, rel: string): string {
+  return resolveProjectPath(root, rel).abs
 }
 
-function safeJoin(root: string, rel: string): string {
-  const normalized = normalizeRel(rel)
-  if (!normalized || normalized.startsWith("../") || normalized === "..") {
-    throw Object.assign(new Error("Invalid path"), { status: 400 })
-  }
-  const target = resolve(root, normalized)
-  const rootReal = resolve(root)
-  if (target !== rootReal && !target.startsWith(rootReal + "/")) {
-    throw Object.assign(new Error("Path escapes the project root"), { status: 400 })
-  }
-  return target
+function projectRel(root: string, input: string): string {
+  return resolveProjectPath(root, input).rel
 }
 
 // ── Projects ─────────────────────────────────────────────────────────────────
@@ -214,29 +211,29 @@ function loadProjectsFromState(appStatePath: string | null): Array<{ id: string;
 
 // ── Files ────────────────────────────────────────────────────────────────────
 
-export function writeFile(root: string, rel: string, contents: string): { path: string; bytes: number } {
-  const target = safeJoin(root, rel)
+export function writeFile(root: string, input: string, contents: string): { path: string; bytes: number } {
+  const { abs: target, rel } = resolveProjectPath(root, input)
   mkdirSync(join(target, ".."), { recursive: true })
   writeFileSync(target, contents)
-  return { path: normalizeRel(rel), bytes: Buffer.byteLength(contents) }
+  return { path: rel, bytes: Buffer.byteLength(contents) }
 }
 
-export function writeFileBase64(root: string, rel: string, base64: string): { path: string; bytes: number } {
-  const target = safeJoin(root, rel)
+export function writeFileBase64(root: string, input: string, base64: string): { path: string; bytes: number } {
+  const { abs: target, rel } = resolveProjectPath(root, input)
   const buffer = Buffer.from(base64, "base64")
   if (buffer.length > MAX_BASE64_BYTES) throw Object.assign(new Error("File too large"), { status: 413 })
   mkdirSync(join(target, ".."), { recursive: true })
   writeFileSync(target, buffer)
-  return { path: normalizeRel(rel), bytes: buffer.length }
+  return { path: rel, bytes: buffer.length }
 }
 
-export function writeFileAtomic(root: string, rel: string, contents: string): { path: string; bytes: number } {
-  const target = safeJoin(root, rel)
+export function writeFileAtomic(root: string, input: string, contents: string): { path: string; bytes: number } {
+  const { abs: target, rel } = resolveProjectPath(root, input)
   const tmp = `${target}.tmp.${process.pid}.${Date.now()}`
   mkdirSync(join(target, ".."), { recursive: true })
   writeFileSync(tmp, contents)
   renameSync(tmp, target)
-  return { path: normalizeRel(rel), bytes: Buffer.byteLength(contents) }
+  return { path: rel, bytes: Buffer.byteLength(contents) }
 }
 
 export function fileExists(root: string, rel: string): boolean {
@@ -273,27 +270,81 @@ export function fileBase64(root: string, rel: string): { base64: string; bytes: 
   return { base64: buffer.toString("base64"), bytes: buffer.length }
 }
 
-export function listDirectory(root: string, rel: string, includeHidden: boolean, maxDepth: number): Array<{ name: string; path: string; isDir: boolean; size?: number }> {
-  const target = safeJoin(root, rel)
-  if (!existsSync(target)) throw Object.assign(new Error("Directory not found"), { status: 404 })
-  if (!statSync(target).isDirectory()) throw Object.assign(new Error("Not a directory"), { status: 400 })
-  const out: Array<{ name: string; path: string; isDir: boolean; size?: number }> = []
-  const walk = (dir: string, depth: number): void => {
-    if (depth > maxDepth) return
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (!includeHidden && entry.name.startsWith(".")) continue
-      const full = join(dir, entry.name)
-      const relPath = relative(root, full).replace(/\\/g, "/")
-      if (entry.isDirectory()) {
-        out.push({ name: entry.name, path: relPath, isDir: true })
-        walk(full, depth + 1)
-      } else if (entry.isFile()) {
-        out.push({ name: entry.name, path: relPath, isDir: false, size: statSync(full).size })
-      }
-    }
+/**
+ * Directory listing for the `list_directory` metadata op (EYWA-103).
+ *
+ * Mirrors the Rust `list_directory` command contract (ADR-002/ADR-003):
+ * nested `FileNode` trees with `is_dir` + `children`, directories sorted
+ * first, dot-prefixed entries hidden unless `includeHidden` is set, and
+ * `maxDepth` clamped to 1..30 (default 30). Node `path` values are absolute
+ * with forward slashes, built from the resolved target, so clients can feed
+ * them straight back into readFile/listDirectory.
+ */
+export interface FsNode {
+  name: string
+  path: string
+  is_dir: boolean
+  children?: FsNode[]
+}
+
+const LIST_DIRECTORY_DEFAULT_DEPTH = 30
+const LIST_DIRECTORY_MAX_DEPTH = 30
+
+export function listDirectory(root: string, input: string, includeHidden: boolean, maxDepth: number): FsNode[] {
+  const { abs: target } = resolveProjectPath(root, input)
+  let meta: ReturnType<typeof statSync>
+  try {
+    meta = statSync(target)
+  } catch {
+    throw Object.assign(new Error(`Path does not exist: '${input}'`), { status: 404 })
   }
-  walk(target, 0)
-  return out
+  if (!meta.isDirectory()) throw Object.assign(new Error(`Path is not a directory: '${input}'`), { status: 400 })
+  const depth = Math.min(Math.max(Math.trunc(maxDepth) || LIST_DIRECTORY_DEFAULT_DEPTH, 1), LIST_DIRECTORY_MAX_DEPTH)
+  return buildTree(target, 0, depth, includeHidden)
+}
+
+function entryIsDirectory(entryPath: string): boolean {
+  try {
+    // statSync follows symlinks, matching Rust's Path::is_dir().
+    return statSync(entryPath).isDirectory()
+  } catch {
+    return false // Broken symlink or vanished entry.
+  }
+}
+
+function buildTree(dir: string, depth: number, maxDepth: number, includeHidden: boolean): FsNode[] {
+  if (depth >= maxDepth) return []
+  let entries: Dirent[]
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch (e) {
+    throw Object.assign(new Error(`Failed to read directory '${dir}': ${(e as Error).message}`), { status: 400 })
+  }
+  const visible = entries.filter((entry) => includeHidden || !entry.name.startsWith("."))
+  // Sort: directories first, then byte-alphabetical within each group
+  // (parity with the Rust build_tree ordering).
+  visible.sort((a, b) => {
+    const aDir = entryIsDirectory(join(dir, a.name)) ? 0 : 1
+    const bDir = entryIsDirectory(join(dir, b.name)) ? 0 : 1
+    if (aDir !== bDir) return aDir - bDir
+    return a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+  })
+  const nodes: FsNode[] = []
+  for (const entry of visible) {
+    const entryPath = join(dir, entry.name)
+    const isDir = entryIsDirectory(entryPath)
+    const node: FsNode = {
+      name: entry.name,
+      path: entryPath.replace(/\\/g, "/"),
+      is_dir: isDir,
+    }
+    if (isDir) {
+      const children = buildTree(entryPath, depth + 1, maxDepth, includeHidden)
+      if (children.length > 0) node.children = children
+    }
+    nodes.push(node)
+  }
+  return nodes
 }
 
 export function copyFile(root: string, source: string, destination: string): { source: string; destination: string } {
@@ -302,7 +353,7 @@ export function copyFile(root: string, source: string, destination: string): { s
   if (!existsSync(src)) throw Object.assign(new Error("Source not found"), { status: 404 })
   mkdirSync(join(dst, ".."), { recursive: true })
   copyFileSync(src, dst)
-  return { source: normalizeRel(source), destination: normalizeRel(destination) }
+  return { source: projectRel(root, source), destination: projectRel(root, destination) }
 }
 
 export function copyDirectory(root: string, source: string, destination: string): { source: string; destination: string } {
@@ -312,24 +363,24 @@ export function copyDirectory(root: string, source: string, destination: string)
   if (!statSync(src).isDirectory()) throw Object.assign(new Error("Source is not a directory"), { status: 400 })
   mkdirSync(join(dst, ".."), { recursive: true })
   cpSync(src, dst, { recursive: true })
-  return { source: normalizeRel(source), destination: normalizeRel(destination) }
+  return { source: projectRel(root, source), destination: projectRel(root, destination) }
 }
 
 export function deleteFile(root: string, rel: string): { path: string } {
-  const target = safeJoin(root, rel)
+  const { abs: target, rel: projectRelPath } = resolveProjectPath(root, rel)
   if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
   unlinkSync(target)
-  return { path: normalizeRel(rel) }
+  return { path: projectRelPath }
 }
 
 export function createDirectory(root: string, rel: string): { path: string } {
-  const target = safeJoin(root, rel)
+  const { abs: target, rel: projectRelPath } = resolveProjectPath(root, rel)
   mkdirSync(target, { recursive: true })
-  return { path: normalizeRel(rel) }
+  return { path: projectRelPath }
 }
 
 export function applyTextSelectionEdit(root: string, filePath: string, prefix: string, selectedText: string, suffix: string, replacement: string): { path: string; content: string } {
-  const target = safeJoin(root, filePath)
+  const { abs: target, rel } = resolveProjectPath(root, filePath)
   const content = readFileSync(target, "utf8")
   const idx = content.indexOf(selectedText)
   if (idx === -1) throw Object.assign(new Error("Selected text not found in file"), { status: 409 })
@@ -342,7 +393,7 @@ export function applyTextSelectionEdit(root: string, filePath: string, prefix: s
   }
   const next = before + replacement + after
   writeFileSync(target, next)
-  return { path: normalizeRel(filePath), content: next }
+  return { path: rel, content: next }
 }
 
 export function createMissingWikiPage(root: string, title: string, content: string): { path: string; created: boolean } {
@@ -358,19 +409,50 @@ export function createMissingWikiPage(root: string, title: string, content: stri
 
 // ── Preprocess (G9) ──────────────────────────────────────────────────────────
 
-export function preprocessFile(root: string, rel: string): { path: string; text: string; bytes: number } {
-  const target = safeJoin(root, rel)
+export function preprocessFile(root: string, input: string): { path: string; text: string; bytes: number } {
+  const { abs: target, rel } = resolveProjectPath(root, input)
   if (!existsSync(target)) throw Object.assign(new Error("File not found"), { status: 404 })
   const stat = statSync(target)
   if (stat.size > 50 * 1024 * 1024) throw Object.assign(new Error("File too large to preprocess"), { status: 413 })
   const ext = extname(rel).toLowerCase()
   if (ext === ".md" || ext === ".mdx" || ext === ".txt" || ext === ".org" || ext === ".csv" || ext === ".html" || ext === ".htm") {
     const text = readFileSync(target, "utf8")
-    return { path: normalizeRel(rel), text, bytes: stat.size }
+    return { path: rel, text, bytes: stat.size }
   }
   // Binary/Office/PDF: the web service does not run pdfium (ADR-001 §Decision 6).
   // Return the file metadata so the client can fall back to pdf.js / docx.js.
-  return { path: normalizeRel(rel), text: "", bytes: stat.size }
+  return { path: rel, text: "", bytes: stat.size }
+}
+
+/**
+ * Export the project directory as a tarball (G4 maintenance).
+ *
+ * The archive is staged in the system temp dir and then moved into place:
+ * tar-ing straight into `dest` when dest lives inside the project tree makes
+ * tar read its own growing output ("file changed as we read it", exit 1),
+ * which made the archive export test flaky.
+ */
+export function exportProjectArchive(root: string, dest: string): string {
+  mkdirSync(join(dest, ".."), { recursive: true })
+  const staged = join(tmpdir(), `llm-wiki-archive-${process.pid}-${Date.now()}.tar.gz`)
+  try {
+    execFileSync("tar", ["-czf", staged, "-C", root, "."], { stdio: "ignore" })
+    try {
+      renameSync(staged, dest)
+    } catch {
+      // dest on a different filesystem — copy instead of rename.
+      copyFileSync(staged, dest)
+      unlinkSync(staged)
+    }
+  } catch (e) {
+    try {
+      if (existsSync(staged)) unlinkSync(staged)
+    } catch {
+      /* best-effort cleanup */
+    }
+    throw e
+  }
+  return dest
 }
 
 // ── Watch (G7) ───────────────────────────────────────────────────────────────

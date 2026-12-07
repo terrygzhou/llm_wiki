@@ -4,7 +4,8 @@
 // snapshots stored under .llm-wiki/history/<fnv-hash>.json, settings under
 // .llm-wiki/history-settings.json, stats/clear/restore over the same store.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, unlinkSync } from "node:fs"
-import { join, relative, resolve } from "node:path"
+import { join } from "node:path"
+import { resolveProjectPath } from "./paths.js"
 
 export const MAX_HISTORY_CONTENT_BYTES = 512 * 1024
 export const DEFAULT_ENTRIES_PER_FILE = 10
@@ -62,13 +63,8 @@ function historyKey(rel: string): string {
   return hash.toString(16).padStart(16, "0")
 }
 
-function historyFilePath(root: string, filePath: string): string {
-  const rel = normalizeRel(filePath)
+function historyFilePath(root: string, rel: string): string {
   return join(historyDir(root), `${historyKey(rel)}.json`)
-}
-
-function normalizeRel(path: string): string {
-  return path.replace(/\\/g, "/").replace(/^\/+/, "")
 }
 
 export function readSettings(root: string): FileHistorySettings {
@@ -87,9 +83,9 @@ export function writeSettings(root: string, settings: Partial<FileHistorySetting
   return normalized
 }
 
-function readEntries(root: string, filePath: string): FileHistoryEntry[] {
+function readEntries(root: string, rel: string): FileHistoryEntry[] {
   try {
-    const raw = JSON.parse(readFileSync(historyFilePath(root, filePath), "utf8"))
+    const raw = JSON.parse(readFileSync(historyFilePath(root, rel), "utf8"))
     if (!Array.isArray(raw)) return []
     return raw.filter((e) => e && typeof e === "object" && typeof e.id === "string" && typeof e.content === "string")
   } catch {
@@ -98,16 +94,17 @@ function readEntries(root: string, filePath: string): FileHistoryEntry[] {
 }
 
 export function listFileHistory(root: string, filePath: string): FileHistoryEntry[] {
-  return readEntries(root, filePath)
+  // EYWA-103: resolve once at the boundary so the FNV key is the project
+  // relative path regardless of whether the caller passed an absolute or
+  // relative path — otherwise records and listings key differently.
+  return readEntries(root, resolveProjectPath(root, filePath).rel)
 }
 
 export function restoreFileHistory(root: string, filePath: string, entryId: string): string {
-  const entries = readEntries(root, filePath)
+  const { abs: target, rel } = resolveProjectPath(root, filePath)
+  const entries = readEntries(root, rel)
   const entry = entries.find((e) => e.id === entryId)
   if (!entry) throw Object.assign(new Error(`History entry not found: ${entryId}`), { status: 404 })
-  const target = resolve(root, normalizeRel(filePath))
-  const rootReal = resolve(root)
-  if (!target.startsWith(rootReal)) throw Object.assign(new Error("Path escapes the project root"), { status: 400 })
   mkdirSync(join(target, ".."), { recursive: true })
   writeFileSync(target, entry.content)
   return entry.content
@@ -148,7 +145,7 @@ export function clearFileHistory(root: string): void {
 export function recordFileVersion(root: string, filePath: string, content: string, author: string, tool: string): FileHistoryEntry | null {
   const settings = readSettings(root)
   if (!settings.enabled) return null
-  const rel = normalizeRel(filePath)
+  const rel = resolveProjectPath(root, filePath).rel
   const entries = readEntries(root, rel)
   const last = entries[entries.length - 1]
   if (last && last.content === content) return null

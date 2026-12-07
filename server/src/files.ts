@@ -1,6 +1,7 @@
 // File listing / content / metadata (ADR-003 §2.2).
-import { readdirSync, statSync, readFileSync, symlinkSync, realpathSync, lstatSync } from "node:fs"
-import { join, relative, resolve, basename, extname } from "node:path"
+import { readdirSync, statSync, readFileSync, symlinkSync, lstatSync } from "node:fs"
+import { join, relative, basename, extname } from "node:path"
+import { resolveProjectPath } from "./paths.js"
 
 export const MAX_FILE_CONTENT_BYTES = 2 * 1024 * 1024
 export const DEFAULT_MAX_FILES = 2000
@@ -15,45 +16,17 @@ export interface FileNode {
 }
 
 export function normalizeRel(rel: string): string {
-  return rel.replace(/\\/g, "/").replace(/^\/+/, "")
+  return rel.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "")
 }
 
+/**
+ * Resolve a client-supplied path against the project root (EYWA-103 path
+ * contract): project-relative paths pass through; absolute paths are accepted
+ * only when they resolve inside the root and are rebased; everything else
+ * throws a 400 error. See server/src/paths.ts.
+ */
 export function safeJoin(projectPath: string, rel: string): string {
-  const root = resolve(projectPath)
-  const relPath = normalizeRel(rel)
-  if (/^[a-zA-Z]:[\\/]/.test(relPath)) {
-    throw new Error("Absolute paths are not allowed")
-  }
-  if (!relPath) return root
-  const parts = relPath.split("/")
-  for (const part of parts) {
-    if (part === ".." || part === ".") throw new Error("Path traversal is not allowed")
-  }
-  const joined = resolve(root, relPath)
-  const rootReal = realpathSync(root)
-  try {
-    const joinedReal = realpathSync(joined)
-    if (!joinedReal.startsWith(rootReal)) {
-      throw new Error("Resolved path escapes the project directory")
-    }
-    return joinedReal
-  } catch (e: unknown) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
-      // File doesn't exist yet — check parent containment.
-      const parent = resolve(joined, "..")
-      try {
-        const parentReal = realpathSync(parent)
-        if (!parentReal.startsWith(rootReal)) {
-          throw new Error("Resolved parent escapes the project directory")
-        }
-      } catch (e2: unknown) {
-        if ((e2 as NodeJS.ErrnoException).code === "ENOENT") return joined
-        throw e2
-      }
-      return joined
-    }
-    throw e
-  }
+  return resolveProjectPath(projectPath, rel).abs
 }
 
 export function isPublicProjectRel(rel: string): boolean {
@@ -134,22 +107,39 @@ export function listFiles(projectPath: string, root: string, recursive: boolean,
   return listTree(projectPath, dir, recursive, maxFiles, count)
 }
 
-export function readFileContent(projectPath: string, rel: string): { path: string; content: string } {
-  if (!isPublicProjectRel(rel)) throw { status: 403, message: "Path is not exposed by the local API" }
+/**
+ * `.llm-wiki/project.json` is the project identity file (stable UUID + name).
+ * The web client reads it on every project open (ensureProjectId) to keep the
+ * project id stable; without read access the client would mint a fresh UUID
+ * and overwrite the server-registered identity on every open. The file holds
+ * no secrets (id/name/createdAt only) and the projects API already exposes
+ * the same fields, so it is the one dot-path exception to the public filter.
+ * Everything else under `.llm-wiki/` (config.json with API keys, app-state,
+ * history stores) stays non-public.
+ */
+const PROJECT_IDENTITY_REL = ".llm-wiki/project.json"
+
+export function readFileContent(projectPath: string, input: string): { path: string; content: string } {
+  // Resolve first (EYWA-103): absolute paths inside the root are rebased to
+  // their project-relative form, then the public/text gates apply to the
+  // relative path so both "/proj/wiki/page.md" and "wiki/page.md" behave
+  // identically.
+  const { abs, rel } = resolveProjectPath(projectPath, input)
+  const isIdentityFile = rel === PROJECT_IDENTITY_REL
+  if (!isIdentityFile && !isPublicProjectRel(rel)) throw { status: 403, message: "Path is not exposed by the local API" }
   if (!isTextContentRel(rel)) throw { status: 415, message: "Only text-like project files can be read via this endpoint" }
-  const path = safeJoin(projectPath, rel)
   let meta
   try {
-    meta = statSync(path)
+    meta = statSync(abs)
   } catch {
     throw { status: 404, message: "File not found" }
   }
   if (meta.size > MAX_FILE_CONTENT_BYTES) throw { status: 413, message: "File is too large to return via API" }
   let content: string
   try {
-    content = readFileSync(path, "utf8")
+    content = readFileSync(abs, "utf8")
   } catch {
     throw { status: 415, message: "File is not valid UTF-8 text" }
   }
-  return { path: normalizeRel(rel), content }
+  return { path: rel, content }
 }

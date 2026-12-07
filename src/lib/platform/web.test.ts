@@ -83,6 +83,45 @@ describe("WebPlatform", () => {
       )
     })
 
+    it("maps G1 listDirectory to files/metadata and passes absolute paths through (EYWA-103)", async () => {
+      // The knowledge tree composes `${project.path}/wiki` (absolute). The web
+      // client must NOT rewrite it — the server rebases absolute-in-root paths
+      // itself (EYWA-103 path contract).
+      const nodes = [
+        { name: "alpha.md", path: "/srv/proj/wiki/alpha.md", is_dir: false },
+        {
+          name: "sub",
+          path: "/srv/proj/wiki/sub",
+          is_dir: true,
+          children: [{ name: "gamma.md", path: "/srv/proj/wiki/sub/gamma.md", is_dir: false }],
+        },
+      ]
+      const { fn, calls } = fetchStub([jsonResponse({ ok: true, nodes })])
+      const platform = new WebPlatform({ baseUrl: "http://127.0.0.1:19828", fetch: fn })
+      const result = await platform.fs.listDirectory("/srv/proj/wiki")
+      expect(result).toEqual(nodes)
+      const [call] = calls
+      expect(call.url).toContain("/api/v1/projects/current/files/metadata?")
+      const params = new URL(call.url).searchParams
+      expect(params.get("op")).toBe("list_directory")
+      expect(decodeURIComponent(params.get("path") ?? "")).toBe("/srv/proj/wiki")
+    })
+
+    it("passes absolute write paths through to the files route unchanged (EYWA-103)", async () => {
+      // ensureProjectId writes `${project.path}/.llm-wiki/project.json`.
+      // Absolute paths are sent as-is; the server rebases them in-root and
+      // rejects out-of-root writes with 400 instead of building a mirror tree.
+      const { fn, calls } = fetchStub([jsonResponse({ ok: true })])
+      const platform = new WebPlatform({ baseUrl: "http://127.0.0.1:19828", fetch: fn })
+      await platform.fs.writeFile("/srv/proj/.llm-wiki/project.json", "{}")
+      const [call] = calls
+      expect(call.url).toContain("/api/v1/projects/current/files")
+      expect(JSON.parse(String(call.init?.body))).toMatchObject({
+        action: "write_file",
+        path: "/srv/proj/.llm-wiki/project.json",
+      })
+    })
+
     it("maps G2 openProject to the activate route", async () => {
       const { fn, calls } = fetchStub([
         jsonResponse({ ok: true, name: "My Wiki", path: "/wiki" }),

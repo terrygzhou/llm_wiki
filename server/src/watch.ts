@@ -10,6 +10,7 @@ import { watch, type FSWatcher } from "node:fs"
 import { createHash } from "node:crypto"
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, realpathSync } from "node:fs"
 import { join, relative, resolve, extname } from "node:path"
+import { resolveProjectPath } from "./paths.js"
 
 export const SNAPSHOT_FILE = ".llm-wiki/file-snapshot.json"
 export const QUEUE_FILE = ".llm-wiki/file-change-queue.json"
@@ -558,7 +559,19 @@ export function stopWatcher(root: string): void {
 }
 
 export function invalidateSnapshotPaths(root: string, paths: string[]): void {
-  const rels = paths.map((p) => normalizePath(p)).filter(Boolean)
+  // Snapshot keys are project-relative. EYWA-103: the client may send
+  // absolute paths (it composes them from the project root), so rebase each
+  // path through the project-path contract. Paths outside the root cannot
+  // match any snapshot key and are skipped — invalidation is best-effort.
+  const rels: string[] = []
+  for (const p of paths) {
+    try {
+      const { rel } = resolveProjectPath(root, p)
+      if (rel) rels.push(rel)
+    } catch {
+      // Outside the project root — nothing to invalidate.
+    }
+  }
   const snapshot = readSnapshot(root)
   for (const rel of rels) delete snapshot.files[rel]
   snapshot.updatedAt = nowMs()

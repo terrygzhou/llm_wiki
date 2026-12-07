@@ -27,6 +27,7 @@ import {
   getWatchQueue, retryWatchTask, ignoreWatchTask, stopAllProjectWatchers,
   getHistorySettings, setHistorySettings, listHistory, restoreHistory, getHistoryStats, clearHistory, recordHistory,
   listAgentSessions, getAgentSession, listSkills, getStatus, extractOfficeImages, findRelatedWikiPages,
+  exportProjectArchive,
   type SourceWatchConfig,
 } from "./p4.js"
 
@@ -1152,9 +1153,11 @@ function handleFilesMetadata(config: ServiceConfig, projectId: string, query: st
     }
     if (op === "list_directory") {
       const includeHidden = params.get("includeHidden") === "true"
-      const maxDepth = Math.min(Math.max(parseInt(params.get("maxDepth") ?? "1", 10) || 1, 0), 10)
-      const entries = listDirectory(project.path, rel ?? ".", includeHidden, maxDepth)
-      return sendJson(res, 200, { ok: true, projectId: project.id, entries }, origin)
+      // Rust parity (ADR-002/ADR-003): default 30, clamped 1..30; the client
+      // reads the nested `nodes` envelope (FileNode: name/path/is_dir/children).
+      const maxDepth = parseInt(params.get("maxDepth") ?? "30", 10) || 30
+      const nodes = listDirectory(project.path, rel ?? ".", includeHidden, maxDepth)
+      return sendJson(res, 200, { ok: true, projectId: project.id, nodes }, origin)
     }
     return sendError(res, 400, `Unknown metadata op: ${op}`, origin)
   } catch (e: unknown) {
@@ -1765,7 +1768,7 @@ async function handleArchiveExport(config: ServiceConfig, projectId: string, que
   if (!destination) return sendError(res, 400, "destination is required", origin)
   try {
     const dest = destination.startsWith("/") || /^[A-Za-z]:[\\/]/.test(destination) ? destination : join(project.path, destination)
-    execFileSync("tar", ["-czf", dest, "-C", project.path, "."], { stdio: "ignore" })
+    exportProjectArchive(project.path, dest)
     // Return a small JSON ack; the client consumes the archive server-side.
     sendJson(res, 200, { ok: true, projectId: project.id, path: dest }, origin)
   } catch (e: unknown) {
