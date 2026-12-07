@@ -26,7 +26,7 @@ import type { Platform } from "./types"
 export { TauriPlatform } from "./tauri"
 export { WebPlatform } from "./web"
 export type { WebPlatformOptions, WebStorageLike } from "./web"
-export { DEFAULT_BASE_URL } from "./web"
+export { DEFAULT_BASE_URL, resolveDefaultBaseUrl } from "./web"
 export {
   WebCapabilityPendingError,
   desktopOnly,

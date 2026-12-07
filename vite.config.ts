@@ -34,6 +34,13 @@ export default defineConfig(async () => ({
     host: true,
     port: 4173,
     strictPort: true,
+    // Deployed web shells call the API same-origin (see
+    // resolveDefaultBaseUrl in src/lib/platform/web.ts); proxy /api to the
+    // local llm-wiki-server so remote browsers need no CORS or per-client
+    // configuration.
+    proxy: {
+      "/api": { target: "http://127.0.0.1:19828" },
+    },
   },
 
   // 2. tauri expects a fixed port, fail if that port is not available

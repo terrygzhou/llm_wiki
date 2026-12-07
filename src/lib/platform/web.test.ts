@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { WebPlatform, WebCapabilityPendingError, isTauriPlatform, desktopOnly } from "./index"
+import { WebPlatform, WebCapabilityPendingError, isTauriPlatform, desktopOnly, DEFAULT_BASE_URL, resolveDefaultBaseUrl } from "./index"
 
 /** In-memory Storage-like implementation. */
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -146,6 +146,38 @@ describe("WebPlatform", () => {
       const { fn } = fetchStub([jsonResponse({ error: "not found" }, 404)])
       const platform = new WebPlatform({ fetch: fn })
       await expect(platform.status.clipServerStatus()).rejects.toThrow("not found")
+    })
+  })
+
+  describe("default base URL resolution", () => {
+    const originalWindow = (globalThis as { window?: unknown }).window
+
+    afterEach(() => {
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window
+      } else {
+        (globalThis as { window?: unknown }).window = originalWindow
+      }
+    })
+
+    it("falls back to the loopback service default without a window (node/tests)", () => {
+      delete (globalThis as { window?: unknown }).window
+      expect(resolveDefaultBaseUrl()).toBe(DEFAULT_BASE_URL)
+      expect(resolveDefaultBaseUrl()).toBe("http://127.0.0.1:19828")
+    })
+
+    it("uses same-origin when served over http(s)", () => {
+      ;(globalThis as { window?: unknown }).window = {
+        location: { protocol: "http:", origin: "http://100.92.91.108:4173" },
+      }
+      expect(resolveDefaultBaseUrl()).toBe("http://100.92.91.108:4173")
+    })
+
+    it("keeps the loopback default for non-http protocols (e.g. Tauri)", () => {
+      ;(globalThis as { window?: unknown }).window = {
+        location: { protocol: "tauri:", origin: "tauri://localhost" },
+      }
+      expect(resolveDefaultBaseUrl()).toBe(DEFAULT_BASE_URL)
     })
   })
 

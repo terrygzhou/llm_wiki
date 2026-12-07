@@ -81,6 +81,22 @@ import type { FileNode } from "@/types/wiki"
 
 export const DEFAULT_BASE_URL = "http://127.0.0.1:19828"
 
+/**
+ * Default API base for the runtime. When the web build is served over
+ * http(s) (a deployed web shell), calls go same-origin so the serving
+ * tier's `/api` proxy reaches the backend — this keeps remote browsers
+ * working without CORS or per-client configuration. Local dev/tests
+ * (no `window`, or non-http protocols such as Tauri's) fall back to the
+ * loopback service default.
+ */
+export function resolveDefaultBaseUrl(): string {
+  if (typeof window !== "undefined" && window.location) {
+    const { protocol, origin } = window.location
+    if ((protocol === "http:" || protocol === "https:") && origin) return origin
+  }
+  return DEFAULT_BASE_URL
+}
+
 export interface WebPlatformOptions {
   baseUrl?: string
   /** Token for the `/api/v1` surface (ADR-003 §1: `Authorization: Bearer`). */
@@ -149,7 +165,7 @@ export class WebPlatform implements WebPlatformInterface {
   activeProjectPath: string | null = null
 
   constructor(options: WebPlatformOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "")
+    this.baseUrl = (options.baseUrl ?? resolveDefaultBaseUrl()).replace(/\/+$/, "")
     this.token = options.token
     this.fetchImpl = options.fetch ?? defaultFetch()
     this.storage = options.storage ?? defaultStorage()
