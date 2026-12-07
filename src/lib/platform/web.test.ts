@@ -114,6 +114,40 @@ describe("WebPlatform", () => {
       expect(JSON.parse(String(call.init?.body))).toEqual({ action: "retry", projectId: "project-1" })
     })
 
+    it("maps G7 startWatcher to the watch route, unwraps result, and scopes the poller (EYWA-104)", async () => {
+      const task = { id: "task-1", projectId: "project-1", path: "a.md", kind: "modified", status: "pending", createdAt: 1, updatedAt: 2, retryCount: 0, needsRerun: false }
+      const { fn, calls } = fetchStub(() =>
+        jsonResponse({ ok: true, queue: { version: 1, tasks: [] }, result: { queue: { version: 2, tasks: [task] }, changedTasks: [task] } }),
+      )
+      const platform = new WebPlatform({ fetch: fn, changePollIntervalMs: 5 })
+      const result = await platform.fileSync.startWatcher("project-1", "/wiki")
+      expect(calls[0].url).toContain("/api/v1/projects/%2Fwiki/watch")
+      expect(result.queue.tasks).toEqual([task])
+      expect(result.changedTasks).toEqual([task])
+      // The watched project becomes the ambient scope for the /changes poller.
+      const unsubscribe = await platform.events.listen("file-sync://queue-updated", vi.fn())
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      unsubscribe()
+      expect(calls.some((call) => call.url.includes("/api/v1/projects/%2Fwiki/changes"))).toBe(true)
+    })
+
+    it("maps G7 rescanFiles to the sources/rescan route and unwraps the result envelope (EYWA-104)", async () => {
+      const { fn, calls } = fetchStub([
+        jsonResponse({
+          ok: true,
+          result: {
+            queue: { version: 3, tasks: [] },
+            changedTasks: [{ id: "task-2", projectId: "project-1", path: "b.md", kind: "created", status: "pending", createdAt: 1, updatedAt: 1, retryCount: 0, needsRerun: false }],
+          },
+        }),
+      ])
+      const platform = new WebPlatform({ fetch: fn })
+      const result = await platform.fileSync.rescanFiles("project-1", "/wiki", undefined, true)
+      expect(calls[0].url).toContain("/api/v1/projects/%2Fwiki/sources/rescan")
+      expect(result.queue.version).toBe(3)
+      expect(result.changedTasks).toHaveLength(1)
+    })
+
     it("maps G9 webSearch to the web search route", async () => {
       const { fn, calls } = fetchStub([jsonResponse({ ok: true, results: [] })])
       const platform = new WebPlatform({ fetch: fn })
@@ -242,6 +276,52 @@ describe("WebPlatform", () => {
         tasks: [{ id: "task-1", status: "done" }],
       })
       unsubscribe()
+    })
+  })
+
+  describe("agent startTurn (EYWA-104)", () => {
+    it("posts the flat chat body and maps the service message envelope", async () => {
+      const { fn, calls } = fetchStub([
+        jsonResponse({
+          ok: true,
+          projectId: "project-1",
+          sessionId: "session-1",
+          mode: "standard",
+          message: { role: "assistant", content: "hello from the service" },
+          references: [{ title: "Alpha", path: "wiki/alpha.md", kind: "wiki" }],
+          toolEvents: [],
+        }),
+      ])
+      const platform = new WebPlatform({ fetch: fn })
+      const turn = await platform.agent.startTurn({
+        projectId: "project-1",
+        llmConfig: {} as never,
+        request: { message: "hi", sessionId: "session-1", stream: true } as never,
+      })
+      expect(turn.content).toBe("hello from the service")
+      expect(turn.sessionId).toBe("session-1")
+      expect(turn.mode).toBe("standard")
+      expect(turn.references).toHaveLength(1)
+      const [call] = calls
+      expect(call.url).toContain("/api/v1/projects/project-1/chat")
+      const body = JSON.parse(String(call.init?.body))
+      expect(body.message).toBe("hi")
+      // The service route takes the flat AgentChatRequest body — no Tauri
+      // envelope — and the JSON (non-SSE) reply is requested explicitly.
+      expect(body.stream).toBe(false)
+      expect(body.projectId).toBeUndefined()
+      expect(body.llmConfig).toBeUndefined()
+    })
+
+    it("accepts a plain string message (Tauri-runtime shape)", async () => {
+      const { fn } = fetchStub([jsonResponse({ ok: true, sessionId: "s-1", message: "plain reply" })])
+      const platform = new WebPlatform({ fetch: fn })
+      const turn = await platform.agent.startTurn({
+        projectId: "project-1",
+        llmConfig: {} as never,
+        request: { message: "hi" } as never,
+      })
+      expect(turn.content).toBe("plain reply")
     })
   })
 

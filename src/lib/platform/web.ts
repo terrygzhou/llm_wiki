@@ -514,10 +514,10 @@ export class WebPlatform implements WebPlatformInterface {
         projectId,
         sourceWatchConfig,
       })
-      return {
-        queue: (env.queue as FileChangeQueue) ?? { version: 0, tasks: [] },
-        changedTasks: (env.changedTasks as FileChangeRescanResult["changedTasks"]) ?? [],
-      }
+      // Scope the /changes poller to the project whose watcher just started
+      // (EYWA-104: the web file-sync event side needs an ambient project).
+      this.setActiveProject(projectPath)
+      return unwrapRescanResult(env)
     },
     stopWatcher: async () => {
       await this.request("DELETE", this.projectUrl(undefined, "/watch"))
@@ -528,10 +528,8 @@ export class WebPlatform implements WebPlatformInterface {
         sourceWatchConfig,
         watchRootsOnly,
       })
-      return {
-        queue: (env.queue as FileChangeQueue) ?? { version: 0, tasks: [] },
-        changedTasks: (env.changedTasks as FileChangeRescanResult["changedTasks"]) ?? [],
-      }
+      this.setActiveProject(projectPath)
+      return unwrapRescanResult(env)
     },
     invalidateSnapshotPaths: async (projectPath, paths) => {
       await this.request("POST", this.projectUrl(projectPath, "/files/invalidate"), { paths })
@@ -656,11 +654,27 @@ export class WebPlatform implements WebPlatformInterface {
 
   readonly agent: AgentCapability = {
     startTurn: async (request) => {
-      const env = await this.request("POST", this.projectUrl(request.projectId, "/chat"), request)
+      // The service /chat route takes the flat AgentChatRequest body
+      // (ADR-003 §2.5 — `message` at the top level), not the Tauri
+      // invoke envelope. Request the JSON (non-SSE) reply explicitly.
+      const env = await this.request("POST", this.projectUrl(request.projectId, "/chat"), {
+        ...request.request,
+        stream: false,
+      })
+      const message = env.message
+      // The service wraps the reply as `{role, content}`; the Tauri runtime
+      // returns a plain string. Accept both shapes (EYWA-104).
+      const content =
+        typeof message === "string"
+          ? message
+          : message && typeof message === "object"
+            ? ((message as { content?: unknown }).content as string | undefined) ?? undefined
+            : (env.content as string | undefined)
       return {
         sessionId: env.sessionId as string | undefined,
         runId: env.runId as string | undefined,
-        content: env.content as string | undefined,
+        mode: env.mode as string | undefined,
+        content,
         references: env.references as AgentChatResponse["references"],
         toolEvents: env.toolEvents as AgentChatResponse["toolEvents"],
         userInputRequest: env.userInputRequest as AgentChatResponse["userInputRequest"],
@@ -935,6 +949,22 @@ export class WebPlatform implements WebPlatformInterface {
 }
 
 // ── Utilities ────────────────────────────────────────────────────────────────
+
+/**
+ * `/watch` and `/sources/rescan` answer with `{ok, projectId, result}`
+ * where `result` is the `FileChangeRescanResult`; tolerate a flat envelope
+ * too so older service builds keep working (EYWA-104).
+ */
+function unwrapRescanResult(env: Record<string, unknown>): FileChangeRescanResult {
+  const source =
+    env.result && typeof env.result === "object"
+      ? (env.result as Record<string, unknown>)
+      : env
+  return {
+    queue: (source.queue as FileChangeQueue) ?? { version: 0, tasks: [] },
+    changedTasks: (source.changedTasks as FileChangeRescanResult["changedTasks"]) ?? [],
+  }
+}
 
 function parseError(text: string): string | undefined {
   try {

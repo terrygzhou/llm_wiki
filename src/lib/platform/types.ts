@@ -266,11 +266,18 @@ export interface AgentStreamEventPayload {
   }
 }
 
-/** Response of `agent_start_turn` (non-stream). */
+/** Response of `agent_start_turn` (non-stream).
+ *
+ * The Rust runtime serialises the reply as `message: string`; the web
+ * service envelope carries `message: {role, content}` (mapped to
+ * `content` by `WebPlatform`). Both fields are optional so callers can
+ * read either without casting (EYWA-104). */
 export interface AgentChatResponse {
   sessionId?: string
   runId?: string
+  mode?: string
   content?: string
+  message?: string | { role?: string; content?: string }
   references?: BackendAgentReference[]
   toolEvents?: BackendAgentToolEvent[]
   userInputRequest?: AgentStreamEventPayload["userInputRequest"]

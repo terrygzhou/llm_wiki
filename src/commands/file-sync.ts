@@ -1,4 +1,13 @@
-import { invoke } from "@tauri-apps/api/core"
+// File-sync command facade (G7, ADR-002 §1).
+//
+// EYWA-104: every function here routes through the platform layer
+// (`platform.fileSync`) instead of calling Tauri `invoke` directly, so the
+// web build reaches the same capability through the service API
+// (ADR-003 §2.6) while desktop keeps byte-identical invoke payloads via
+// `TauriPlatform`. Signatures and return types are unchanged for existing
+// call sites (`lib/tauri/project-file-sync`, `components/layout/activity-panel`).
+
+import { platform } from "@/lib/platform"
 import type { SourceWatchConfig } from "@/stores/wiki-config-store"
 import { normalizeSourceWatchConfig } from "@/lib/tauri/source-watch-config"
 
@@ -42,15 +51,11 @@ export function startProjectFileWatcher(
   projectPath: string,
   sourceWatchConfig?: SourceWatchConfig,
 ): Promise<FileChangeRescanResult> {
-  return invoke<FileChangeRescanResult>("start_project_file_watcher", {
-    projectId,
-    projectPath,
-    sourceWatchConfig: normalizeSourceWatchConfig(sourceWatchConfig),
-  })
+  return platform.fileSync.startWatcher(projectId, projectPath, normalizeSourceWatchConfig(sourceWatchConfig))
 }
 
 export function stopProjectFileWatcher(): Promise<void> {
-  return invoke<void>("stop_project_file_watcher")
+  return platform.fileSync.stopWatcher()
 }
 
 export function rescanProjectFiles(
@@ -59,23 +64,18 @@ export function rescanProjectFiles(
   sourceWatchConfig?: SourceWatchConfig,
   watchRootsOnly = false,
 ): Promise<FileChangeRescanResult> {
-  return invoke<FileChangeRescanResult>("rescan_project_files", {
-    projectId,
-    projectPath,
-    sourceWatchConfig: normalizeSourceWatchConfig(sourceWatchConfig),
-    watchRootsOnly,
-  })
+  return platform.fileSync.rescanFiles(projectId, projectPath, normalizeSourceWatchConfig(sourceWatchConfig), watchRootsOnly)
 }
 
 export function invalidateProjectFileSnapshotPaths(
   projectPath: string,
   paths: string[],
 ): Promise<void> {
-  return invoke<void>("invalidate_project_file_snapshot_paths", { projectPath, paths })
+  return platform.fileSync.invalidateSnapshotPaths(projectPath, paths)
 }
 
 export function getFileChangeQueue(projectPath: string): Promise<FileChangeQueue> {
-  return invoke<FileChangeQueue>("get_file_change_queue", { projectPath })
+  return platform.fileSync.getFileChangeQueue(projectPath)
 }
 
 export function retryFileChangeTask(
@@ -83,7 +83,7 @@ export function retryFileChangeTask(
   projectPath: string,
   taskId: string,
 ): Promise<FileChangeQueue> {
-  return invoke<FileChangeQueue>("retry_file_change_task", { projectId, projectPath, taskId })
+  return platform.fileSync.retryFileChangeTask(projectId, projectPath, taskId)
 }
 
 export function ignoreFileChangeTask(
@@ -91,5 +91,5 @@ export function ignoreFileChangeTask(
   projectPath: string,
   taskId: string,
 ): Promise<FileChangeQueue> {
-  return invoke<FileChangeQueue>("ignore_file_change_task", { projectId, projectPath, taskId })
+  return platform.fileSync.ignoreFileChangeTask(projectId, projectPath, taskId)
 }
