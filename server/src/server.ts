@@ -20,7 +20,7 @@ import { writeWikiPageVerified, normalizeWikiWritePath } from "./pages.js"
 import { runChat, type AgentChatRequest, type LlmConfig } from "./chat.js"
 import { jsonVectorStore } from "./vector.js"
 import {
-  createProject, activateProject, writeFile, writeFileBase64, writeFileAtomic,
+  createProject, activateProject, browseDirectory, writeFile, writeFileBase64, writeFileAtomic,
   fileExists, fileSize, fileMtimeMs, fileMd5, fileBase64, listDirectory,
   copyFile, copyDirectory, deleteFile, createDirectory, applyTextSelectionEdit, createMissingWikiPage,
   preprocessFile, watchProject, stopProjectWatch, rescanProject, invalidateWatchSnapshot,
@@ -379,6 +379,10 @@ async function route(method: string, path: string, query: string, req: IncomingM
   }
   if (method === "POST" && parts.length === 3 && parts[0] === "projects" && parts[2] === "activate") {
     return handleActivateProject(config, parts[1], res, origin)
+  }
+  // Server-side filesystem browse for the web folder picker (EYWA-100).
+  if (method === "GET" && parts.length === 2 && parts[0] === "fs" && parts[1] === "browse") {
+    return handleFsBrowse(config, query, res, origin)
   }
   if (method === "POST" && parts.length === 3 && parts[0] === "projects" && parts[2] === "files") {
     return handleFilesWrite(config, parts[1], req, res, origin)
@@ -1052,6 +1056,21 @@ function handleActivateProject(config: ServiceConfig, projectId: string, res: Se
   const project = activateProject(config.appStatePath, projectId)
   if (!project) return sendError(res, 404, `Unknown project: ${projectId}`, origin)
   sendJson(res, 200, { ok: true, project }, origin)
+}
+
+function handleFsBrowse(config: ServiceConfig, query: string, res: ServerResponse, origin: string | undefined): void {
+  const params = parseQuery(query)
+  const input = params.get("path")
+  if (!input || !input.trim()) {
+    return sendError(res, 400, "path query parameter is required", origin)
+  }
+  try {
+    const result = browseDirectory(input.trim())
+    sendJson(res, 200, { ok: true, ...result }, origin)
+  } catch (e: unknown) {
+    const errObj = e as { status?: number; message?: string }
+    sendError(res, errObj.status ?? 500, errObj.message ?? "Internal error", origin)
+  }
 }
 
 async function handleFilesWrite(config: ServiceConfig, projectId: string, req: IncomingMessage, res: ServerResponse, origin: string | undefined): Promise<void> {

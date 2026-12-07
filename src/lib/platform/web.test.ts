@@ -298,4 +298,53 @@ describe("WebPlatform", () => {
       expect(calls[0].init?.headers).toBeDefined()
     })
   })
+
+  describe("project registry + fs browse (EYWA-100)", () => {
+    it("createProject parses the P4 project envelope", async () => {
+      const { fn, calls } = fetchStub([
+        jsonResponse({ ok: true, project: { id: "p1", name: "Server Name", path: "/srv/wiki" } }),
+      ])
+      const platform = new WebPlatform({ fetch: fn })
+      const result = await platform.projects.createProject("Local", "/srv/wiki")
+      expect(result).toEqual({ name: "Server Name", path: "/srv/wiki" })
+      expect(calls[0].url).toContain("/api/v1/projects")
+      expect(calls[0].init?.method).toBe("POST")
+    })
+
+    it("openProject parses the P4 project envelope", async () => {
+      const { fn, calls } = fetchStub([
+        jsonResponse({ ok: true, project: { id: "p1", name: "Existing", path: "/srv/existing" } }),
+      ])
+      const platform = new WebPlatform({ fetch: fn })
+      const result = await platform.projects.openProject("/srv/existing")
+      expect(result).toEqual({ name: "Existing", path: "/srv/existing" })
+      expect(calls[0].url).toContain("/api/v1/projects/%2Fsrv%2Fexisting/activate")
+    })
+
+    it("browseDirectory maps to /fs/browse and normalizes the envelope", async () => {
+      const { fn, calls } = fetchStub([
+        jsonResponse({
+          ok: true,
+          path: "/home/terry",
+          parent: "/home",
+          entries: [{ name: "projects", path: "/home/terry/projects", isDir: true }],
+          truncated: false,
+        }),
+      ])
+      const platform = new WebPlatform({ fetch: fn })
+      const result = await platform.browseDirectory("~")
+      expect(calls[0].url).toContain("/api/v1/fs/browse?")
+      expect(decodeURIComponent(calls[0].url)).toContain("path=~")
+      expect(result.path).toBe("/home/terry")
+      expect(result.parent).toBe("/home")
+      expect(result.entries).toHaveLength(1)
+      expect(result.truncated).toBe(false)
+    })
+
+    it("browseDirectory surfaces server errors", async () => {
+      const { fn } = fetchStub([jsonResponse({ ok: false, error: "Path does not exist" }, 404)])
+      const platform = new WebPlatform({ fetch: fn })
+      await expect(platform.browseDirectory("/nope")).rejects.toThrow(/Path does not exist/)
+    })
+  })
 })

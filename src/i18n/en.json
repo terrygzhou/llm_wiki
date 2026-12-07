@@ -42,6 +42,15 @@
     "openProject": "Open Project",
     "recentProjects": "Recent Projects"
   },
+  "folderPicker": {
+    "title": "Select Project Folder",
+    "go": "Go",
+    "up": "Up one level",
+    "select": "Select This Folder",
+    "loading": "Loading\u2026",
+    "empty": "No subfolders or files here",
+    "pathPlaceholder": "Folder path, e.g. ~/projects/my-wiki"
+  },
   "sidebar": {
     "knowledge": "Knowledge",
     "files": "Files",

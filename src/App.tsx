@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, type ComponentType } from "react"
-import { open } from "@tauri-apps/plugin-dialog"
 import { invoke } from "@tauri-apps/api/core"
+import { getPlatform } from "@/lib/platform"
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
 import i18n from "@/i18n"
 
@@ -22,6 +22,7 @@ import { AppLayout } from "@/components/layout/app-layout"
 import type { LazyViewRegistry } from "@/components/layout/lazy-views"
 import { WelcomeScreen } from "@/components/project/welcome-screen"
 import { CreateProjectDialog } from "@/components/project/create-project-dialog"
+import { FolderPickerDialog } from "@/components/project/folder-picker-dialog"
 import type { WikiProject } from "@/types/wiki"
 import { useAppDialog } from "@/stores/app-dialog-store"
 
@@ -72,6 +73,7 @@ function App() {
   const setActiveView = useWikiFilesStore((s) => s.setActiveView)
   const zoomLevel = useZoomStore((s) => s.level)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
+  const [showOpenFolderPicker, setShowOpenFolderPicker] = useState(false)
   const [loading, setLoading] = useState(true)
 
   function isCurrentProject(proj: WikiProject): boolean {
@@ -650,19 +652,26 @@ function App() {
     }
   }
 
-  async function handleOpenProject() {
-    const selected = await open({
-      directory: true,
-      multiple: false,
-      title: "Open Wiki Project",
-    })
-    if (!selected) return
+  async function openProjectFromPath(path: string) {
     try {
-      const proj = await openProject(selected)
+      const proj = await openProject(path)
       await handleProjectOpened(proj)
     } catch (err) {
       await appDialog.alert({ message: `Failed to open project: ${err}` })
     }
+  }
+
+  async function handleOpenProject() {
+    // Desktop: native folder dialog. Web (EYWA-100): in-app picker that
+    // browses the server's local filesystem.
+    if (getPlatform().kind === "tauri") {
+      const { platform } = await import("@/lib/platform")
+      const selected = await platform.ui.pickFolder({ title: "Open Wiki Project" })
+      if (!selected) return
+      await openProjectFromPath(selected)
+      return
+    }
+    setShowOpenFolderPicker(true)
   }
 
   async function handleSwitchProject() {
@@ -717,6 +726,11 @@ function App() {
           onOpenChange={setShowCreateDialog}
           onCreated={handleProjectOpened}
         />
+        <FolderPickerDialog
+          open={showOpenFolderPicker}
+          onOpenChange={setShowOpenFolderPicker}
+          onSelect={(selected) => void openProjectFromPath(selected)}
+        />
       </>
     )
   }
@@ -728,6 +742,11 @@ function App() {
         open={showCreateDialog}
         onOpenChange={setShowCreateDialog}
         onCreated={handleProjectOpened}
+      />
+      <FolderPickerDialog
+        open={showOpenFolderPicker}
+        onOpenChange={setShowOpenFolderPicker}
+        onSelect={(selected) => void openProjectFromPath(selected)}
       />
     </>
   )

@@ -1,9 +1,10 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { open } from "@tauri-apps/plugin-dialog"
+import { getPlatform } from "@/lib/platform"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog"
+import { FolderPickerDialog } from "@/components/project/folder-picker-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -86,16 +87,21 @@ export function CreateProjectDialog({ open: isOpen, onOpenChange, onCreated }: C
     onOpenChange(nextOpen)
   }
 
+  const [showFolderPicker, setShowFolderPicker] = useState(false)
+
   async function handleBrowse() {
-    const selected = await open({
-      directory: true,
-      multiple: false,
-      title: t("project.browse"),
-    })
-    if (selected) {
-      markEdited()
-      setPath(selected)
+    // Desktop: native folder dialog. Web (EYWA-100): browse the server's
+    // local filesystem with the in-app folder picker.
+    if (getPlatform().kind === "tauri") {
+      const { platform } = await import("@/lib/platform")
+      const selected = await platform.ui.pickFolder({ title: t("project.browse") })
+      if (selected) {
+        markEdited()
+        setPath(selected)
+      }
+      return
     }
+    setShowFolderPicker(true)
   }
 
   async function handleCreate() {
@@ -142,6 +148,7 @@ export function CreateProjectDialog({ open: isOpen, onOpenChange, onCreated }: C
   }
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="grid max-h-[calc(100vh-1rem)] w-[calc(100vw-1rem)] max-w-lg grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-h-[calc(100vh-2rem)] sm:w-full sm:max-w-lg">
         <DialogHeader className="shrink-0 border-b px-4 py-3 pr-12 sm:px-6 sm:py-4">
@@ -226,5 +233,15 @@ export function CreateProjectDialog({ open: isOpen, onOpenChange, onCreated }: C
         </DialogFooter>
       </DialogContent>
     </Dialog>
+      <FolderPickerDialog
+        open={showFolderPicker}
+        onOpenChange={setShowFolderPicker}
+        initialPath={path.trim() || undefined}
+        onSelect={(selected) => {
+          markEdited()
+          setPath(selected)
+        }}
+      />
+    </>
   )
 }

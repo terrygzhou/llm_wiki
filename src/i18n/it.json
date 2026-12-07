@@ -42,6 +42,15 @@
     "openProject": "Apri progetto",
     "recentProjects": "Progetti recenti"
   },
+  "folderPicker": {
+    "title": "Seleziona cartella del progetto",
+    "go": "Vai",
+    "up": "Livello superiore",
+    "select": "Seleziona questa cartella",
+    "loading": "Caricamento\u2026",
+    "empty": "Nessuna sottocartella o file qui",
+    "pathPlaceholder": "Percorso cartella, es. ~/projects/my-wiki"
+  },
   "sidebar": {
     "knowledge": "Conoscenza",
     "files": "File",

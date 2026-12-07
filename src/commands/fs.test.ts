@@ -65,7 +65,9 @@ describe("fs command path guards", () => {
     const first = listDirectory("/tmp/project", { maxDepth: 2 })
     const second = listDirectory("/tmp/project", { maxDepth: 2 })
 
-    expect(mocks.invoke).toHaveBeenCalledTimes(1)
+    // Dedup happens synchronously, but TauriPlatform lazily loads the Tauri
+    // core module, so the underlying invoke lands a microtask later.
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalledTimes(1))
     expect(mocks.invoke).toHaveBeenCalledWith("list_directory", {
       path: "/tmp/project",
       includeHidden: false,
@@ -168,7 +170,8 @@ describe("fs command path guards", () => {
     const first = listDirectory("/tmp/project")
     const second = listDirectory("/tmp/project")
 
-    expect(mocks.invoke).toHaveBeenCalledTimes(1)
+    // See note above: invoke lands one microtask after the sync calls.
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalledTimes(1))
 
     rejectTree(new Error("scan failed"))
 

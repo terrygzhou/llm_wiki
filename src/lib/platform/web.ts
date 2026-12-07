@@ -383,12 +383,38 @@ export class WebPlatform implements WebPlatformInterface {
   readonly projects: ProjectsCapability = {
     createProject: async (name, path) => {
       const env = await this.request("POST", "/projects", { name, path })
-      return { name: (env.name as string) ?? name, path: (env.path as string) ?? path }
+      // Server answers `{ ok, project: { id, name, path } }` (P4 routes).
+      const project = (env.project as { name?: string; path?: string } | undefined) ?? {}
+      return { name: project.name ?? name, path: project.path ?? path }
     },
     openProject: async (path) => {
       const env = await this.request("POST", this.projectUrl(path, "/activate"), {})
-      return { name: (env.name as string) ?? "", path: (env.path as string) ?? path }
+      const project = (env.project as { name?: string; path?: string } | undefined) ?? {}
+      return { name: project.name ?? "", path: project.path ?? path }
     },
+  }
+
+  /**
+   * Server-side directory listing for the web folder picker (EYWA-100).
+   *
+   * Not part of `FsCapability`: browsing arbitrary server paths is a web-only
+   * affordance (desktop uses the native folder dialog instead).
+   */
+  async browseDirectory(
+    path: string,
+  ): Promise<{
+    path: string
+    parent: string | null
+    entries: Array<{ name: string; path: string; isDir: boolean }>
+    truncated: boolean
+  }> {
+    const env = await this.request("GET", "/fs/browse", undefined, { path })
+    return {
+      path: (env.path as string) ?? path,
+      parent: (env.parent as string | null) ?? null,
+      entries: (env.entries as Array<{ name: string; path: string; isDir: boolean }>) ?? [],
+      truncated: Boolean(env.truncated),
+    }
   }
 
   // ── G4 maintenance ───────────────────────────────────────────────────────

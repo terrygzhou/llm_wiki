@@ -56,13 +56,130 @@ export function createProject(appStatePath: string | null, name: string, path?: 
 }
 
 export function activateProject(appStatePath: string | null, projectId: string): { id: string; name: string; path: string } | null {
+  let decoded = projectId
+  try {
+    decoded = decodeURIComponent(projectId)
+  } catch {
+    // Leave the raw value; registry lookup will simply miss.
+  }
   const projects = loadProjectsFromState(appStatePath)
-  const project = projects.find((p) => p.id === projectId || p.path === projectId)
+  let project = projects.find(
+    (p) =>
+      p.id === decoded ||
+      p.id === projectId ||
+      resolve(p.path) === resolve(decoded) ||
+      p.path === decoded,
+  )
+  if (!project) {
+    // Open-by-path (EYWA-100): the web client sends an absolute folder path
+    // for projects that are not in the registry yet. Register an existing
+    // directory on the fly so "open project" works against the server's
+    // local filesystem (Pop!_OS and friends).
+    const candidate = resolve(decoded)
+    if (existsSync(candidate) && statSync(candidate).isDirectory()) {
+      project = registerProjectPath(appStatePath, candidate)
+    }
+  }
   if (!project) return null
   const appState = readAppState(appStatePath)
   appState.currentProjectPath = project.path
   writeAppState(appStatePath, appState)
   return project
+}
+
+/**
+ * Register an existing directory as a project (open-by-path).
+ *
+ * Reuses `.llm-wiki/project.json` when present (stable id across clients),
+ * otherwise mints a new id. Writes the identity file back so desktop and web
+ * agree on the project id (ADR-001 server-side storage).
+ */
+export function registerProjectPath(appStatePath: string | null, dir: string): { id: string; name: string; path: string } {
+  const identityPath = join(dir, ".llm-wiki", "project.json")
+  let id: string = randomUUID()
+  let name = basename(dir) || "Project"
+  try {
+    const raw = JSON.parse(readFileSync(identityPath, "utf8")) as Record<string, unknown>
+    if (typeof raw.id === "string" && raw.id) id = raw.id
+    if (typeof raw.name === "string" && raw.name) name = raw.name
+  } catch {
+    // No identity file yet — fall through and create one below.
+  }
+  mkdirSync(join(dir, ".llm-wiki"), { recursive: true })
+  writeFileSync(identityPath, JSON.stringify({ id, name, createdAt: Date.now() }, null, 2))
+  mkdirSync(join(dir, "wiki"), { recursive: true })
+  mkdirSync(join(dir, "raw", "sources"), { recursive: true })
+  const appState = readAppState(appStatePath)
+  const registry = (appState.projectRegistry ?? {}) as Record<string, unknown>
+  registry[id] = { name, path: dir, createdAt: Date.now() }
+  appState.projectRegistry = registry
+  writeAppState(appStatePath, appState)
+  return { id, name, path: dir }
+}
+
+// ── Server-side filesystem browsing (EYWA-100) ────────────────────────────────
+
+export interface FsBrowseEntry {
+  name: string
+  path: string
+  isDir: boolean
+}
+
+export interface FsBrowseResult {
+  path: string
+  parent: string | null
+  entries: FsBrowseEntry[]
+  truncated: boolean
+}
+
+const BROWSE_MAX_ENTRIES = 1000
+
+/**
+ * List a directory on the server's filesystem for the web folder picker.
+ *
+ * Dotfiles are hidden, directories sort first, entries are capped so huge
+ * trees cannot flood the response. Returns null parent at the filesystem
+ * root so the picker can disable "up".
+ */
+export function browseDirectory(input: string): FsBrowseResult {
+  const expanded = input.startsWith("~")
+    ? resolve(input.replace(/^~(?=$|[\/\\])/, process.env.HOME ?? "."))
+    : resolve(input)
+  let stat: ReturnType<typeof statSync>
+  try {
+    stat = statSync(expanded)
+  } catch {
+    throw Object.assign(new Error(`Path does not exist: ${expanded}`), { status: 404 })
+  }
+  if (!stat.isDirectory()) {
+    throw Object.assign(new Error(`Path is not a directory: ${expanded}`), { status: 400 })
+  }
+  const entries: FsBrowseEntry[] = []
+  let truncated = false
+  for (const name of readdirSync(expanded)) {
+    if (name.startsWith(".")) continue
+    let isDir = false
+    try {
+      isDir = statSync(join(expanded, name)).isDirectory()
+    } catch {
+      continue // Broken symlink or vanished entry.
+    }
+    entries.push({ name, path: join(expanded, name), isDir })
+    if (entries.length >= BROWSE_MAX_ENTRIES) {
+      truncated = true
+      break
+    }
+  }
+  entries.sort((a, b) =>
+    a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1,
+  )
+  const parent = resolve(expanded, "..")
+  return {
+    path: expanded,
+    parent: parent === expanded ? null : parent,
+    entries,
+    truncated,
+  }
 }
 
 function readAppState(appStatePath: string | null): Record<string, unknown> {

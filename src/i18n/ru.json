@@ -42,6 +42,15 @@
     "openProject": "Открыть проект",
     "recentProjects": "Недавние проекты"
   },
+  "folderPicker": {
+    "title": "Выберите папку проекта",
+    "go": "Перейти",
+    "up": "На уровень выше",
+    "select": "Выбрать эту папку",
+    "loading": "Загрузка\u2026",
+    "empty": "Здесь нет папок и файлов",
+    "pathPlaceholder": "Путь к папке, напр. ~/projects/my-wiki"
+  },
   "sidebar": {
     "knowledge": "Знания",
     "files": "Файлы",

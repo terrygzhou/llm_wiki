@@ -42,6 +42,15 @@
     "openProject": "打开项目",
     "recentProjects": "最近项目"
   },
+  "folderPicker": {
+    "title": "选择项目文件夹",
+    "go": "前往",
+    "up": "上一级",
+    "select": "选择此文件夹",
+    "loading": "加载中…",
+    "empty": "此处没有子文件夹或文件",
+    "pathPlaceholder": "文件夹路径，例如 ~/projects/my-wiki"
+  },
   "sidebar": {
     "knowledge": "知识库",
     "files": "文件",
