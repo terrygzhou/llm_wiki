@@ -35,8 +35,9 @@ import { isPathAllowedBySourceWatch, normalizeSourceWatchConfig } from "@/lib/ta
 import { refreshProjectFileTree } from "@/lib/tauri/project-file-tree-refresh"
 import { getRecentProjects, loadSourceWatchConfig } from "@/lib/utils/project-store"
 
-let unlistenQueue: (() => void) | null = null
-let unlistenChanged: (() => void) | null = null
+type UnsubscribeFn = () => void
+let unlistenQueue: UnsubscribeFn | null = null
+let unlistenChanged: UnsubscribeFn | null = null
 let startSeq = 0
 let refreshTimer: ReturnType<typeof setTimeout> | null = null
 let pendingRefreshPaths = new Set<string>()
@@ -59,7 +60,8 @@ export async function startProjectFileSync(
   useFileSyncStore.getState().setRunning(true)
   useFileSyncStore.getState().setLastError(null)
 
-  // platform.events: Tauri emits, web polls /changes (EYWA-100 remote test).
+  // EYWA-104: route through the platform event capability. Desktop wraps
+  // Tauri events; web polls the service /changes queue (WebPlatform).
   unlistenQueue = await platform.events.listen<FileSyncPayload>("file-sync://queue-updated", (payload) => {
     if (payload.projectId !== useWikiFilesStore.getState().project?.id) return
     useFileSyncStore.getState().setTasks(payload.tasks)

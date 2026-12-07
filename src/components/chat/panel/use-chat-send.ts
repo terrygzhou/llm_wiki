@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react"
-import { invoke } from "@tauri-apps/api/core"
-import { listen } from "@tauri-apps/api/event"
+import { platform, isTauriPlatform } from "@/lib/platform"
+import type { AgentChatResponse } from "@/lib/platform"
 import type { MessageImage, MessageReference } from "@/stores/chat-store"
 import { useChatStore, chatMessagesToLLM } from "@/stores/chat-store"
 import type { LlmConfig } from "@/stores/wiki-config-store"
@@ -108,7 +108,9 @@ export function useChatSend(deps: UseChatSendDeps) {
   const cancelAgentTurn = useCallback((backendRunId?: string | null) => {
     const sessionId = activeRunSessionIdRef.current
     if (!sessionId) return
-    void invoke("agent_cancel_turn", {
+    // EYWA-104: route through the platform — desktop wraps `agent_cancel_turn`,
+    // web hits the service cancel route.
+    void platform.agent.cancelTurn({
       projectId: project?.id ?? "current",
       sessionId,
       runId: backendRunId ?? undefined,
@@ -170,7 +172,11 @@ export function useChatSend(deps: UseChatSendDeps) {
           llmConfig.provider !== "claude-code" &&
           llmConfig.provider !== "codex-cli"
 
-        if (useBackendAgent) {
+        // EYWA-104: the Tauri streaming turn (agent_start_turn_stream +
+        // "agent-event" stream) is desktop-only; on web the backend agent
+        // turn routes through the service /chat route via
+        // platform.agent.startTurn (JSON reply, no event transport at P0).
+        if (useBackendAgent && isTauriPlatform(platform)) {
           setAgentEvents([
             {
               stage: "routing",
@@ -223,8 +229,7 @@ export function useChatSend(deps: UseChatSendDeps) {
             }, streamIdleTimeoutMs)
           }
           resetStreamTimeout()
-          streamUnlisten = await listen<BackendAgentEventPayload>("agent-event", (event) => {
-            const payload = event.payload
+          streamUnlisten = await platform.events.listen<BackendAgentEventPayload>("agent-event", (payload) => {
             if (payload.sessionId !== convId || payload.runId !== backendRunId || !isCurrentRun()) return
             resetStreamTimeout()
             const agentEvent = payload.event
@@ -382,7 +387,7 @@ export function useChatSend(deps: UseChatSendDeps) {
             }
           })
           try {
-            await invoke<string>("agent_start_turn_stream", {
+            await platform.agent.startTurnStream({
               projectId: project?.id ?? "current",
               llmConfig,
               request: {
@@ -444,51 +449,95 @@ export function useChatSend(deps: UseChatSendDeps) {
           return
         }
 
-        const activeConvMessages = conversationMessages(convId)
-          .filter((m) => m.role === "user" || m.role === "assistant")
-          .slice(-maxHistoryMessages)
-        const priorMessages = activeConvMessages.slice(0, -1)
-        const priorWireMessages = sendOptions.historyOverride
-          ?? chatMessagesToLLM(priorMessages).map((m) => ({
-            role: m.role,
-            content: typeof m.content === "string"
-              ? m.content
-              : m.content
-                  .filter((block) => block.type === "text")
-                  .map((block) => block.text)
-                  .join("\n"),
-          }))
-        const backendResponse = await invoke<BackendAgentResponse>("agent_start_turn", {
-          projectId: project?.id ?? "current",
-          llmConfig,
-          request: {
-            message: text,
-            sessionId: convId,
-            runId: backendRunId,
-            persistSession: false,
-            allowEmptyRetrieval: true,
-            mode: sendOptions.agentMode,
-            retrievalMode: sendOptions.retrievalMode,
-            tools: {
-              wiki: true,
-              web: sendOptions.useWebSearch,
-              anytxt: sendOptions.useAnyTxtSearch,
+        // EYWA-104: route the non-streaming backend turn through the
+        // platform. Web reaches the service /chat route (JSON reply);
+        // desktop keeps the `agent_start_turn` invoke via TauriPlatform.
+        let backendResponse: BackendAgentResponse
+        if (useBackendAgent) {
+          const visibleHistory = conversationMessages(convId)
+            .filter((m) => m.role === "user" || m.role === "assistant")
+          const turn = await platform.agent.startTurn({
+            projectId: project?.id ?? "current",
+            llmConfig,
+            request: {
+              message: text,
+              sessionId: convId,
+              runId: backendRunId,
+              mode: sendOptions.agentMode,
+              retrievalMode: sendOptions.retrievalMode,
+              stream: false,
+              tools: {
+                wiki: true,
+                web: sendOptions.useWebSearch,
+                anytxt: sendOptions.useAnyTxtSearch,
+              },
+              topK: sendOptions.agentMode === "deep" ? 8 : 5,
+              includeContent: sendOptions.agentMode === "deep",
+              history: sendOptions.historyOverride
+                ?? (sendOptions.suppressUserMessage ? visibleHistory : visibleHistory.slice(0, -1))
+                  .slice(-maxHistoryMessages)
+                  .map((m) => ({ role: m.role, content: m.content })),
+              historyExplicit: true,
+              skills: requestSkills,
+              contextFiles: sendOptions.contextFiles,
+              skillMode: requestedSkillMode,
+              approvedShellCommands: sendOptions.approvedShellCommands ?? [],
+              shellCommand: sendOptions.shellCommand,
+              images: images.map((image) => ({
+                mediaType: image.mediaType,
+                dataBase64: image.dataBase64,
+              })),
             },
-            topK: sendOptions.agentMode === "deep" ? 8 : 5,
-            includeContent: sendOptions.agentMode === "deep",
-            skills: requestSkills,
-            contextFiles: sendOptions.contextFiles,
-            skillMode: requestedSkillMode,
-            historyExplicit: true,
-            approvedShellCommands: sendOptions.approvedShellCommands ?? [],
-            shellCommand: sendOptions.shellCommand,
-            history: priorWireMessages,
-            images: images.map((image) => ({
-              mediaType: image.mediaType,
-              dataBase64: image.dataBase64,
-            })),
-          },
-        })
+          })
+          backendResponse = toBackendAgentResponse(turn, convId)
+        } else {
+          const activeConvMessages = conversationMessages(convId)
+            .filter((m) => m.role === "user" || m.role === "assistant")
+            .slice(-maxHistoryMessages)
+          const priorMessages = activeConvMessages.slice(0, -1)
+          const priorWireMessages = sendOptions.historyOverride
+            ?? chatMessagesToLLM(priorMessages).map((m) => ({
+              role: m.role,
+              content: typeof m.content === "string"
+                ? m.content
+                : m.content
+                    .filter((block) => block.type === "text")
+                    .map((block) => block.text)
+                    .join("\n"),
+            }))
+          const turn = await platform.agent.startTurn({
+            projectId: project?.id ?? "current",
+            llmConfig,
+            request: {
+              message: text,
+              sessionId: convId,
+              runId: backendRunId,
+              persistSession: false,
+              allowEmptyRetrieval: true,
+              mode: sendOptions.agentMode,
+              retrievalMode: sendOptions.retrievalMode,
+              tools: {
+                wiki: true,
+                web: sendOptions.useWebSearch,
+                anytxt: sendOptions.useAnyTxtSearch,
+              },
+              topK: sendOptions.agentMode === "deep" ? 8 : 5,
+              includeContent: sendOptions.agentMode === "deep",
+              skills: requestSkills,
+              contextFiles: sendOptions.contextFiles,
+              skillMode: requestedSkillMode,
+              historyExplicit: true,
+              approvedShellCommands: sendOptions.approvedShellCommands ?? [],
+              shellCommand: sendOptions.shellCommand,
+              history: priorWireMessages,
+              images: images.map((image) => ({
+                mediaType: image.mediaType,
+                dataBase64: image.dataBase64,
+              })),
+            },
+          })
+          backendResponse = toBackendAgentResponse(turn, convId)
+        }
         if (!isCurrentRun()) return
 
         const backendReferences = (backendResponse.references ?? []).map(backendReferenceToMessageReference)
@@ -496,6 +545,32 @@ export function useChatSend(deps: UseChatSendDeps) {
         const backendEvents = (backendResponse.toolEvents ?? []).map(backendToolToAgentEvent)
         setAgentEvents(backendEvents.slice(-6))
         recordLastQueryPages(backendReferences)
+
+        if (useBackendAgent) {
+          // Web backend agent turn (EYWA-104): the service already ran the
+          // full agent loop — its reply is final. Finalize directly instead
+          // of re-answering through streamChat (CLI-provider tail below).
+          const replyText = backendResponseText(backendResponse)
+          finalized = true
+          finalizeStreamForConversation(
+            convId,
+            backendResponse.userInputRequest
+              ? (replyText || (backendResponse.userInputRequest.description ?? t("chat.userInputRequiredDescription", { defaultValue: "Please provide the requested information to continue." })))
+              : replyText,
+            backendReferences,
+            backendSteps,
+            backendResponse.userInputRequest,
+          )
+          if (!backendResponse.userInputRequest) {
+            autoOpenSingleGeneratedOutput(convId, backendReferences)
+          }
+          setAgentEvents([])
+          setStreamingConversationId(null)
+          abortRef.current = null
+          activeRunSessionIdRef.current = null
+          activeRunIdRef.current = null
+          return
+        }
 
         if (backendResponse.userInputRequest) {
           finalized = true
@@ -549,7 +624,12 @@ export function useChatSend(deps: UseChatSendDeps) {
             role: "system",
             content: "Use retrieved LLM Wiki context when available. If none was retrieved, answer directly and do not imply that general knowledge came from the project.",
           },
-          ...(sendOptions.historyOverride ?? chatMessagesToLLM(priorMessages)),
+          ...(sendOptions.historyOverride ?? chatMessagesToLLM(
+            conversationMessages(convId)
+              .filter((m) => m.role === "user" || m.role === "assistant")
+              .slice(-maxHistoryMessages)
+              .slice(0, -1),
+          )),
           { role: "user", content: userContent },
         ]
 
@@ -655,6 +735,23 @@ export function useChatSend(deps: UseChatSendDeps) {
     handleSend,
     abortInFlight,
     cancelAgentTurn,
+  }
+}
+
+/**
+ * Adapt a platform `AgentChatResponse` to the panel-local
+ * `BackendAgentResponse` shape (EYWA-104). Desktop returns `message` as a
+ * plain string; the web service maps its `{role, content}` envelope to
+ * `content` — accept either.
+ */
+function toBackendAgentResponse(turn: AgentChatResponse, fallbackSessionId: string): BackendAgentResponse {
+  return {
+    sessionId: turn.sessionId ?? fallbackSessionId,
+    mode: turn.mode,
+    message: (turn.message ?? turn.content ?? "") as BackendAgentResponse["message"],
+    references: (turn.references ?? []) as unknown as BackendAgentResponse["references"],
+    toolEvents: (turn.toolEvents ?? []) as unknown as BackendAgentResponse["toolEvents"],
+    userInputRequest: turn.userInputRequest as unknown as ChatUserInputRequest | undefined,
   }
 }
 
